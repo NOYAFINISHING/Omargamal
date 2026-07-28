@@ -1,0 +1,3045 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" id="htmlRoot">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NOYA - نظام الإدارة المحاسبية</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class', }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&display=swap');
+        body { font-family: 'Cairo', sans-serif; }
+        @media print { 
+            .no-print { display: none !important; } 
+            .print-only-container { display: block !important; }
+        }
+        .print-only-container { display: none; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .noya-logo-font { font-family: 'Cinzel', serif; letter-spacing: 0.25em; }
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.2; transform: scale(0.8); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+        .star-twinkle-1 { animation: twinkle 2s infinite ease-in-out; }
+        .star-twinkle-2 { animation: twinkle 3s infinite ease-in-out 0.5s; }
+        .star-twinkle-3 { animation: twinkle 1.5s infinite ease-in-out 1s; }
+        
+        /* Strict text and numbers colors for Light & Dark mode readability */
+        body:not(.dark) table td, body:not(.dark) table th { color: #1e293b !important; }
+        .dark table td, .dark table th, .dark table th span, .dark table td span { color: #ffffff !important; }
+        
+        table tfoot td { color: #ffffff !important; font-weight: 900; }
+        body:not(.dark) table tfoot td { color: #0f172a !important; }
+
+        .text-emerald-600 { color: #10b981 !important; }
+        .text-rose-600 { color: #f43f5e !important; }
+        .text-amber-600 { color: #fbbf24 !important; }
+        .text-blue-600 { color: #60a5fa !important; }
+    </style>
+</head>
+<body class="text-slate-800 dark:text-slate-100 bg-slate-100 dark:bg-slate-900 antialiased min-h-screen flex flex-col transition-colors duration-300">
+
+    <!-- LOGIN / SIGNUP SCREEN OVERLAY -->
+    <div id="loginOverlay" class="fixed inset-0 bg-slate-900/95 z-50 flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 p-8 rounded-3xl shadow-2xl max-w-md w-full border border-slate-200 dark:border-slate-700 space-y-6">
+            <div class="text-center space-y-2 flex flex-col items-center justify-center">
+                <div class="relative w-64 h-10 mb-1 flex justify-center items-center">
+                    <i class="fa-solid fa-star text-amber-300 absolute left-6 top-1 text-xs star-twinkle-1"></i>
+                    <i class="fa-solid fa-star text-amber-200 absolute left-16 top-5 text-[10px] star-twinkle-3"></i>
+                    <i class="fa-solid fa-star text-amber-300 absolute right-8 top-2 text-sm star-twinkle-2"></i>
+                    <svg class="absolute w-full h-full" viewBox="0 0 260 35" fill="none">
+                        <path d="M15 25 Q 85 8, 220 12" stroke="currentColor" stroke-width="1.2" class="text-amber-400 dark:text-amber-300 opacity-80" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div dir="ltr" class="noya-logo-font text-3xl font-black tracking-widest text-slate-900 dark:text-white flex items-center justify-center">
+                    <span>N</span><span>O</span><span>Y</span><span class="relative">A<span class="absolute -right-3 bottom-0 text-[10px] font-light text-amber-500">✨</span></span>
+                </div>
+                <p id="authModeTitle" class="text-xs text-slate-500 dark:text-slate-400">أهلاً بك! يسعدنا وجودك معنا</p>
+            </div>
+
+            <form id="loginFormElement" onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold mb-1">اسم المستخدم</label>
+                    <input type="text" id="loginUser" required placeholder="اسم المستخدم..." class="w-full px-4 py-2.5 border rounded-xl text-sm bg-slate-50 dark:bg-slate-700 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">كلمة المرور</label>
+                    <input type="password" id="loginPass" required placeholder="••••••••" class="w-full px-4 py-2.5 border rounded-xl text-sm bg-slate-50 dark:bg-slate-700 dark:text-white">
+                </div>
+                <button type="submit" class="w-full bg-[#714B67] hover:bg-[#5c3c53] text-white py-3 rounded-xl text-sm font-bold shadow-lg transition">
+                    تسجيل الدخول
+                </button>
+                <div class="flex justify-between items-center pt-2">
+                    <button type="button" onclick="toggleAuthMode('signup')" class="text-xs text-purple-600 dark:text-purple-400 font-bold hover:underline">
+                        إنشاء حساب جديد
+                    </button>
+                    <button type="button" onclick="toggleAuthMode('changepass')" class="text-xs text-slate-500 dark:text-slate-400 hover:underline">
+                        تغيير كلمة المرور؟
+                    </button>
+                </div>
+            </form>
+
+            <form id="signupFormElement" onsubmit="handleSignup(event)" class="space-y-4 hidden">
+                <div>
+                    <label class="block text-xs font-bold mb-1">اسم المستخدم الجديد</label>
+                    <input type="text" id="signupUser" required placeholder="الاسم" class="w-full px-4 py-2.5 border rounded-xl text-sm bg-slate-50 dark:bg-slate-700 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">كلمة المرور</label>
+                    <input type="password" id="signupPass" required placeholder="••••••••" class="w-full px-4 py-2.5 border rounded-xl text-sm bg-slate-50 dark:bg-slate-700 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">الصلاحية</label>
+                    <select id="signupRole" onchange="checkAdminSecretReq()" class="w-full px-4 py-2.5 border rounded-xl text-sm bg-slate-50 dark:bg-slate-700 dark:text-white">
+                        <option value="Accountant">محاسب (Accountant)</option>
+                        <option value="Viewer">مستعرض فقط (Viewer)</option>
+                        <option value="Client">عميل (Client - مشروع محدد)</option>
+                        <option value="Admin">مدير النظام (Admin)</option>
+                    </select>
+                </div>
+                <div id="adminSecretBox" class="hidden bg-amber-50 dark:bg-amber-950/40 p-3 rounded-xl border border-amber-200 dark:border-amber-800 space-y-2">
+                    <p class="text-[11px] text-amber-700 dark:text-amber-300 font-bold">لإنشاء حساب مدير، يجب إدخال بيانات المصادقة الرئيسية:</p>
+                    <input type="text" id="adminSecretUser" placeholder="اسم المدير (Noya)" class="w-full px-3 py-1.5 border rounded-lg text-xs bg-white dark:bg-slate-800 dark:text-white">
+                    <input type="password" id="adminSecretPass" placeholder="كلمة المرور الرئيسية..." class="w-full px-3 py-1.5 border rounded-lg text-xs bg-white dark:bg-slate-800 dark:text-white">
+                </div>
+                <button type="submit" class="w-full bg-teal-600 hover:bg-teal-700 text-white py-3 rounded-xl text-sm font-bold shadow-lg transition">
+                    تسجيل الحساب الجديد
+                </button>
+                <div class="text-center pt-2">
+                    <button type="button" onclick="toggleAuthMode('login')" class="text-xs text-slate-600 dark:text-slate-400 font-bold hover:underline">
+                        العودة لتسجيل الدخول
+                    </button>
+                </div>
+            </form>
+
+            <form id="changepassFormElement" onsubmit="handleChangePassword(event)" class="space-y-4 hidden">
+                <div>
+                    <label class="block text-xs font-bold mb-1">اسم المستخدم</label>
+                    <input type="text" id="cpUser" required class="w-full px-4 py-2.5 border rounded-xl text-sm bg-slate-50 dark:bg-slate-700 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">كلمة المرور القديمة</label>
+                    <input type="password" id="cpOldPass" required class="w-full px-4 py-2.5 border rounded-xl text-sm bg-slate-50 dark:bg-slate-700 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">كلمة المرور الجديدة</label>
+                    <input type="password" id="cpNewPass1" required class="w-full px-4 py-2.5 border rounded-xl text-sm bg-slate-50 dark:bg-slate-700 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">تأكيد كلمة المرور الجديدة</label>
+                    <input type="password" id="cpNewPass2" required class="w-full px-4 py-2.5 border rounded-xl text-sm bg-slate-50 dark:bg-slate-700 dark:text-white">
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-xl text-sm font-bold shadow-lg transition">
+                    تغيير كلمة المرور
+                </button>
+                <div class="text-center pt-2">
+                    <button type="button" onclick="toggleAuthMode('login')" class="text-xs text-slate-600 dark:text-slate-400 font-bold hover:underline">
+                        العودة
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Popups & Modals -->
+    <div id="successPopupModal" class="fixed inset-0 bg-slate-900/80 z-[100] hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 p-8 rounded-3xl shadow-2xl max-w-sm w-full text-center space-y-4 border border-slate-200 dark:border-slate-700">
+            <div class="w-16 h-16 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-3xl shadow-inner animate-bounce">
+                <i class="fa-solid fa-check"></i>
+            </div>
+            <h3 id="popupTitle" class="text-lg font-bold text-slate-800 dark:text-white">تم بنجاح!</h3>
+            <p id="popupMessage" class="text-xs text-slate-500 dark:text-slate-400">تم تنفيذ العملية وحفظها بنجاح.</p>
+            <button onclick="closeSuccessPopup()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-xs font-bold shadow transition">حسناً</button>
+        </div>
+    </div>
+
+    <div id="confirmActionModal" class="fixed inset-0 bg-slate-900/80 z-[100] hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 p-8 rounded-3xl shadow-2xl max-w-sm w-full text-center space-y-4 border border-slate-200 dark:border-slate-700">
+            <div id="confirmIconBox" class="w-16 h-16 bg-amber-100 dark:bg-amber-950/60 text-amber-600 rounded-full flex items-center justify-center mx-auto text-3xl shadow-inner">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 id="confirmModalTitle" class="text-lg font-bold text-slate-800 dark:text-white">تأكيد العملية</h3>
+            <p id="confirmModalDesc" class="text-xs text-slate-500 dark:text-slate-400">هل أنت متأكد من رغبتك في تنفيذ هذا الإجراء؟</p>
+            <div class="flex gap-2 pt-2">
+                <button type="button" onclick="closeConfirmModal(false)" class="flex-1 bg-gray-200 dark:bg-slate-700 text-slate-800 dark:text-white py-2.5 rounded-xl text-xs font-bold transition">إلغاء</button>
+                <button type="button" onclick="closeConfirmModal(true)" id="confirmActionBtn" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white py-2.5 rounded-xl text-xs font-bold shadow transition">تأكيد</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Image Attachment Preview Modal -->
+    <div id="imageAttachmentModal" class="fixed inset-0 bg-black/80 z-[120] hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl max-w-2xl w-full relative space-y-3">
+            <button onclick="closeImageModal()" class="absolute top-3 left-3 bg-rose-600 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold"><i class="fa-solid fa-xmark"></i></button>
+            <h3 class="font-bold text-sm text-slate-800 dark:text-white">معاينة الفاتورة / المرفق</h3>
+            <div class="flex justify-center bg-slate-100 dark:bg-slate-900 p-2 rounded-xl max-h-[70vh] overflow-auto">
+                <img id="modalAttachmentImg" src="" alt="مرفق القيد" class="max-h-[65vh] object-contain rounded-lg">
+            </div>
+            <div class="flex justify-end gap-2">
+                <a id="downloadAttachmentBtn" href="#" download="invoice_attachment.png" class="bg-emerald-600 text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5"><i class="fa-solid fa-download"></i> <span>تحميل المرفق</span></a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Note Details Popup Modal -->
+    <div id="noteDetailsModal" class="fixed inset-0 bg-slate-900/80 z-[110] hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 p-6 rounded-3xl shadow-2xl max-w-md w-full space-y-4 border border-slate-200 dark:border-slate-700">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 id="modalNoteTitle" class="text-base font-bold text-slate-800 dark:text-white">عنوان المذكرة</h3>
+                <button onclick="closeNoteModal()" class="text-rose-600 font-bold"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="space-y-2 text-xs">
+                <div class="flex justify-between text-slate-400">
+                    <span id="modalNoteAuthor">الكاتب: -</span>
+                    <span id="modalNoteDate">التاريخ: -</span>
+                </div>
+                <p id="modalNoteDesc" class="p-4 bg-slate-50 dark:bg-slate-900 rounded-xl whitespace-pre-line text-slate-700 dark:text-slate-300 text-sm max-h-60 overflow-y-auto"></p>
+            </div>
+            <button onclick="closeNoteModal()" class="w-full bg-[#714B67] text-white py-2 rounded-xl text-xs font-bold">إغلاق</button>
+        </div>
+    </div>
+
+    <!-- FLOATING WIDGETS -->
+    <div id="floatingWidgetsContainer" class="fixed bottom-6 left-6 z-40 flex flex-col gap-3 items-start">
+        <div class="relative">
+            <button onclick="toggleNotesDropdown()" class="bg-pink-600 hover:bg-pink-700 text-white w-12 h-12 rounded-full shadow-2xl flex items-center justify-center text-lg transition-transform hover:scale-110" title="مذكرات الأعمال السريعة">
+                <i class="fa-solid fa-note-sticky"></i>
+            </button>
+            <div id="notesDropdown" class="hidden absolute bottom-14 left-0 w-80 sm:w-96 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 flex flex-col h-[400px] p-4 space-y-3">
+                <div class="flex justify-between items-center border-b pb-2">
+                    <span class="text-xs font-bold text-pink-600"><i class="fa-solid fa-note-sticky"></i> مذكرات الأعمال السريعة</span>
+                    <button onclick="toggleNotesDropdown()" class="text-xs text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="space-y-2 no-print">
+                    <input type="hidden" id="editNoteId" value="">
+                    <input type="text" id="quickNoteTitle" placeholder="عنوان المذكرة..." class="w-full px-3 py-1.5 border rounded-xl text-xs bg-slate-50 dark:bg-slate-700 dark:text-white">
+                    <textarea id="quickNoteDesc" rows="2" placeholder="اكتب تفاصيل المذكرة..." class="w-full px-3 py-1.5 border rounded-xl text-xs bg-slate-50 dark:bg-slate-700 dark:text-white"></textarea>
+                    <button onclick="saveQuickNote()" id="noteSaveBtn" class="w-full bg-pink-600 text-white py-1.5 rounded-xl text-xs font-bold">حفظ المذكرة</button>
+                </div>
+                <div id="quickNotesListContainer" class="flex-grow overflow-y-auto space-y-2 text-xs"></div>
+            </div>
+        </div>
+
+        <div class="relative">
+            <button onclick="toggleGroupChat()" id="groupChatToggleBtn" class="bg-[#714B67] hover:bg-[#5c3c53] text-white w-14 h-14 rounded-full shadow-2xl flex items-center justify-center text-xl transition-transform hover:scale-110 relative" title="محادثة الفريق">
+                <i class="fa-solid fa-comments"></i>
+                <span id="chatNotificationBadge" class="absolute top-0 right-0 w-4 h-4 bg-rose-500 rounded-full text-[10px] flex items-center justify-center font-bold text-white hidden animate-ping">!</span>
+            </button>
+            <div id="groupChatBox" class="hidden absolute bottom-16 left-0 w-80 sm:w-96 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 flex flex-col h-[450px]">
+                <div class="bg-[#714B67] text-white px-4 py-3 rounded-t-2xl flex justify-between items-center">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-comments text-emerald-400"></i>
+                        <span class="text-xs font-bold">محادثة فريق العمل (Group Chat)</span>
+                    </div>
+                    <button onclick="toggleGroupChat()" class="text-white hover:text-slate-200 text-xs"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div id="groupChatMessages" class="flex-grow p-4 overflow-y-auto space-y-3 text-xs bg-slate-50 dark:bg-slate-900/50"></div>
+                <div class="p-3 border-t dark:border-slate-700 flex gap-2 items-center bg-white dark:bg-slate-800 rounded-b-2xl">
+                    <input type="text" id="groupChatInput" placeholder="اكتب رسالتك..." class="flex-grow px-3 py-2 border rounded-xl text-xs bg-slate-50 dark:bg-slate-700 dark:text-white focus:outline-none">
+                    <button onclick="sendGroupChatMessage()" class="bg-[#714B67] hover:bg-[#5c3c53] text-white px-3 py-2 rounded-xl text-xs font-bold"><i class="fa-solid fa-paper-plane"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Header -->
+    <header class="bg-[#714B67] text-white shadow-md no-print border-b border-[#5c3c53]">
+        <div class="container mx-auto px-4 py-2.5 flex flex-wrap justify-between items-center gap-2">
+            <div class="flex items-center space-x-3 space-x-reverse">
+                <div id="liveDateTime" class="bg-[#5c3c53] px-3 py-1.5 rounded-xl text-xs font-bold border border-[#7a4e6f] text-emerald-300 flex items-center gap-2 shadow-inner">
+                    <i class="fa-regular fa-clock"></i> <span>جاري التحميل...</span>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2 space-x-reverse mt-1 sm:mt-0">
+                <div id="currentUserBadge" class="bg-purple-900 px-2.5 py-1 rounded-lg text-xs font-bold text-amber-300 flex items-center gap-1 shadow-sm">
+                    <i class="fa-solid fa-user-shield"></i> <span id="userNameDisplay">مدير النظام</span>
+                </div>
+                <button onclick="toggleLanguage()" class="bg-purple-700 hover:bg-purple-800 text-white px-2.5 py-1 rounded-lg text-xs font-bold transition">
+                    <span id="langBtnText">EN</span>
+                </button>
+                <button onclick="toggleDarkMode()" class="bg-[#5c3c53] hover:bg-[#7a4e6f] text-white p-2 rounded-lg text-xs transition">
+                    <i id="darkModeIcon" class="fa-solid fa-moon"></i>
+                </button>
+                <button onclick="logout()" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1" title="خروج">
+                    <i class="fa-solid fa-right-from-bracket"></i> <span>خروج</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Menu Tabs -->
+    <nav class="bg-slate-900 text-slate-300 shadow-md border-b border-slate-800 no-print overflow-x-auto">
+        <div class="container mx-auto px-4 flex space-x-1 space-x-reverse whitespace-nowrap py-2 items-center">
+            <button onclick="switchTab('dashboard')" class="tab-btn px-4 py-2 rounded-lg text-xs font-bold bg-[#714B67] text-white transition flex items-center gap-2 shadow-sm" data-target="dashboard">
+                <i class="fa-solid fa-chart-pie text-emerald-400"></i> <span>لوحة التحكم</span>
+            </button>
+            <button onclick="switchTab('journal')" class="tab-btn px-4 py-2 rounded-lg text-xs font-bold hover:bg-slate-800 hover:text-white transition flex items-center gap-2" data-target="journal">
+                <i class="fa-solid fa-book-journal-whills text-blue-400"></i> <span>القيود اليومية</span>
+            </button>
+            <button id="coaTabBtn" onclick="switchTab('coa')" class="tab-btn px-4 py-2 rounded-lg text-xs font-bold hover:bg-slate-800 hover:text-white transition flex items-center gap-2" data-target="coa">
+                <i class="fa-solid fa-sitemap text-amber-400"></i> <span>شجرة المحاسبة</span>
+            </button>
+            <button onclick="switchTab('ledger')" class="tab-btn px-4 py-2 rounded-lg text-xs font-bold hover:bg-slate-800 hover:text-white transition flex items-center gap-2" data-target="ledger">
+                <i class="fa-solid fa-book text-purple-400"></i> <span>دفتر الأستاذ</span>
+            </button>
+            <button onclick="switchTab('trial')" class="tab-btn px-4 py-2 rounded-lg text-xs font-bold hover:bg-slate-800 hover:text-white transition flex items-center gap-2" data-target="trial">
+                <i class="fa-solid fa-balance-scale text-indigo-400"></i> <span>ميزان المراجعة</span>
+            </button>
+            <button onclick="switchTab('income')" class="tab-btn px-4 py-2 rounded-lg text-xs font-bold hover:bg-slate-800 hover:text-white transition flex items-center gap-2" data-target="income">
+                <i class="fa-solid fa-file-invoice-dollar text-emerald-400"></i> <span>قائمة الدخل</span>
+            </button>
+            <button onclick="switchTab('balance')" class="tab-btn px-4 py-2 rounded-lg text-xs font-bold hover:bg-slate-800 hover:text-white transition flex items-center gap-2" data-target="balance">
+                <i class="fa-solid fa-building-columns text-cyan-400"></i> <span>الميزانية العمومية</span>
+            </button>
+            <button onclick="switchTab('partners')" class="tab-btn px-4 py-2 rounded-lg text-xs font-bold hover:bg-slate-800 hover:text-white transition flex items-center gap-2" data-target="partners">
+                <i class="fa-solid fa-handshake text-orange-400"></i> <span>شركاء الأعمال</span>
+            </button>
+            <button onclick="switchTab('statements')" class="tab-btn px-4 py-2 rounded-lg text-xs font-bold hover:bg-slate-800 hover:text-white transition flex items-center gap-2" data-target="statements">
+                <i class="fa-solid fa-file-lines text-rose-400"></i> <span>كشوفات المشاريع</span>
+            </button>
+            <button id="projectsTabBtn" onclick="switchTab('projects')" class="tab-btn px-4 py-2 rounded-lg text-xs font-bold hover:bg-slate-800 hover:text-white transition flex items-center gap-2" data-target="projects">
+                <i class="fa-solid fa-helmet-safety text-yellow-400"></i> <span>مشاريع المقاولات</span>
+            </button>
+            <button onclick="switchTab('reports')" class="tab-btn px-4 py-2 rounded-lg text-xs font-bold hover:bg-slate-800 hover:text-white transition flex items-center gap-2" data-target="reports">
+                <i class="fa-solid fa-chart-line text-emerald-300"></i> <span>التقارير</span>
+            </button>
+            <button onclick="switchTab('custody')" class="tab-btn px-4 py-2 rounded-lg text-xs font-bold hover:bg-slate-800 hover:text-white transition flex items-center gap-2" data-target="custody">
+                <i class="fa-solid fa-wallet text-amber-300"></i> <span>كشف العهد</span>
+            </button>
+            <button id="usersTabBtn" onclick="switchTab('users')" class="tab-btn px-4 py-2 rounded-lg text-xs font-bold hover:bg-slate-800 hover:text-white transition flex items-center gap-2" data-target="users">
+                <i class="fa-solid fa-users-gear text-teal-400"></i> <span>إدارة المستخدمين</span>
+            </button>
+            <button id="dbTabBtn" onclick="switchTab('database')" class="tab-btn px-4 py-2 rounded-lg text-xs font-bold hover:bg-slate-800 hover:text-white transition flex items-center gap-2" data-target="database">
+                <i class="fa-solid fa-database text-cyan-400"></i> <span>قاعدة البيانات</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Container Content -->
+    <main class="container mx-auto px-4 py-6 flex-grow space-y-6">
+
+        <!-- COMPACT GLOBAL DATE RANGE & MONTH FILTER BAR -->
+        <div id="globalFilterCard" class="bg-white dark:bg-slate-800 px-4 py-2 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 flex flex-wrap justify-between items-center gap-2 no-print max-w-2xl mx-auto">
+            <div class="flex items-center gap-1.5">
+                <i class="fa-solid fa-calendar-days text-[#714B67] text-xs"></i>
+                <span class="text-[11px] font-bold text-slate-700 dark:text-slate-300">فلتر التقارير:</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <select id="globalMonthFilter" onchange="refreshCurrentTab()" class="px-2 py-1 border rounded-lg text-[11px] bg-slate-50 dark:bg-slate-700 dark:text-white font-bold">
+                    <option value="ALL">كل الشهور</option>
+                    <option value="01">يناير</option><option value="02">فبراير</option><option value="03">مارس</option><option value="04">أبريل</option><option value="05">مايو</option><option value="06">يونيو</option><option value="07">يوليو</option><option value="08">أغسطس</option><option value="09">سبتمبر</option><option value="10">أكتوبر</option><option value="11">نوفمبر</option><option value="12">ديسمبر</option>
+                </select>
+                <input type="date" id="globalDateFrom" onchange="refreshCurrentTab()" class="px-2 py-1 border rounded-lg text-[11px] bg-slate-50 dark:bg-slate-700 dark:text-white">
+                <span class="text-[10px] text-slate-400">إلى</span>
+                <input type="date" id="globalDateTo" onchange="refreshCurrentTab()" class="px-2 py-1 border rounded-lg text-[11px] bg-slate-50 dark:bg-slate-700 dark:text-white">
+                <button onclick="document.getElementById('globalMonthFilter').value='ALL'; document.getElementById('globalDateFrom').value=''; document.getElementById('globalDateTo').value=''; refreshCurrentTab();" class="text-[10px] bg-slate-200 dark:bg-slate-700 px-2 py-1 rounded-lg font-bold">إلغاء</button>
+            </div>
+        </div>
+
+        <!-- DATABASE VIEWER TAB -->
+        <div id="database" class="tab-content hidden space-y-6">
+            <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-6">
+                <div class="flex flex-wrap justify-between items-center gap-3 border-b pb-4">
+                    <h2 class="text-lg font-bold text-slate-800 dark:text-white">مستكشف قاعدة البيانات والنسخ الاحتياطي</h2>
+                    <div class="flex items-center gap-3">
+                        <div id="syncStatus" class="bg-emerald-600 px-3 py-2 rounded-xl text-xs font-semibold text-white flex items-center gap-1 shadow-sm">
+                            <i class="fa-solid fa-cloud"></i> <span>متصل سحابياً</span>
+                        </div>
+                        <button onclick="exportDatabaseJSON()" class="bg-indigo-600 text-white px-3 py-2 rounded-xl text-xs font-bold"><i class="fa-solid fa-download"></i> تحميل نسخة احتياطية</button>
+                        <label class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-2 rounded-xl text-xs font-bold cursor-pointer">
+                            <i class="fa-solid fa-upload"></i> استعادة البيانات (Restore JSON)
+                            <input type="file" accept=".json" onchange="importDatabaseJSON(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-right text-xs">
+                        <thead class="bg-slate-100 dark:bg-slate-700"><tr><th class="p-3">القسم</th><th class="p-3">عدد السجلات</th><th class="p-3">الحالة</th></tr></thead>
+                        <tbody id="dbSummaryTbody" class="divide-y divide-slate-100 dark:divide-slate-700"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- USERS MANAGEMENT TAB -->
+        <div id="users" class="tab-content hidden space-y-6">
+            <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-4">
+                <div class="flex justify-between items-center border-b pb-3">
+                    <h2 class="text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2"><i class="fa-solid fa-users-gear text-teal-600"></i> إدارة المستخدمين والموافقة على الطلبات</h2>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-right text-sm">
+                        <thead class="bg-slate-100 dark:bg-slate-700 text-xs">
+                            <tr>
+                                <th class="p-3">اسم المستخدم</th>
+                                <th class="p-3">الصلاحية</th>
+                                <th class="p-3">المشروع المخصص (للعملاء)</th>
+                                <th class="p-3">حالة الحساب</th>
+                                <th class="p-3 text-center">إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTableBody" class="divide-y divide-slate-100 dark:divide-slate-700"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 1. DASHBOARD TAB (Fully Linked to Journal Entries & Projects) -->
+        <div id="dashboard" class="tab-content space-y-6">
+            <div class="flex justify-between items-center bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+                <h2 class="text-lg font-black text-slate-800 dark:text-white flex items-center gap-2">
+                    <i class="fa-solid fa-chart-line text-emerald-500"></i> لوحة المتابعة المالية التفاعلية
+                </h2>
+                <div class="flex gap-2 items-center">
+                    <button onclick="window.print()" class="bg-[#714B67] hover:bg-[#5c3c53] text-white px-3 py-1.5 rounded-xl text-xs font-bold shadow flex items-center gap-2">
+                        <i class="fa-solid fa-print"></i> طباعة التقرير
+                    </button>
+                </div>
+            </div>
+
+            <!-- Top 4 Dynamic Metric Cards linked to actual entries -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 relative overflow-hidden">
+                    <div class="flex justify-between items-start">
+                        <span class="text-xs font-bold text-slate-500 dark:text-slate-400">إجمالي الإيرادات (مستخلصات العملاء)</span>
+                        <i class="fa-solid fa-arrow-trend-up text-emerald-500"></i>
+                    </div>
+                    <div class="mt-3">
+                        <h3 id="dashTotalRev" class="text-2xl font-black text-emerald-600">0.00</h3>
+                        <span class="text-[10px] text-slate-400">EGP</span>
+                    </div>
+                </div>
+                <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 relative overflow-hidden">
+                    <div class="flex justify-between items-start">
+                        <span class="text-xs font-bold text-slate-500 dark:text-slate-400">مستخلصات المقاولين من الباطن</span>
+                        <i class="fa-solid fa-arrow-trend-down text-rose-500"></i>
+                    </div>
+                    <div class="mt-3">
+                        <h3 id="dashTotalCostRev" class="text-2xl font-black text-rose-600">0.00</h3>
+                        <span class="text-[10px] text-slate-400">EGP</span>
+                    </div>
+                </div>
+                <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 relative overflow-hidden">
+                    <div class="flex justify-between items-start">
+                        <span class="text-xs font-bold text-slate-500 dark:text-slate-400">مستخلصات الموردين</span>
+                        <i class="fa-solid fa-arrow-trend-down text-rose-500"></i>
+                    </div>
+                    <div class="mt-3">
+                        <h3 id="dashTotalSuppliers" class="text-2xl font-black text-rose-600">0.00</h3>
+                        <span class="text-[10px] text-slate-400">EGP</span>
+                    </div>
+                </div>
+                <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 relative overflow-hidden">
+                    <div class="flex justify-between items-start">
+                        <span class="text-xs font-bold text-slate-500 dark:text-slate-400">المصروفات التشغيلية والعمومية</span>
+                        <i class="fa-solid fa-arrow-trend-down text-rose-500"></i>
+                    </div>
+                    <div class="mt-3">
+                        <h3 id="dashTotalExp" class="text-2xl font-black text-rose-600">0.00</h3>
+                        <span class="text-[10px] text-slate-400">EGP</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Middle Section: Main Bar Chart & Bank Statement Chart -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 lg:col-span-2 space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h3 class="font-bold text-sm text-slate-800 dark:text-white">إجمالي الإيرادات والمصروفات الفعلية</h3>
+                        <div id="dashNetLossTotal" class="font-black text-lg text-blue-600">0.00 EGP</div>
+                    </div>
+                    <div class="relative h-64"><canvas id="revExpChart"></canvas></div>
+                </div>
+                <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col justify-between">
+                    <div class="space-y-3 mb-4">
+                        <h3 class="font-bold text-sm text-slate-800 dark:text-white flex items-center gap-2"><i class="fa-solid fa-building-columns text-blue-600"></i> كشف حساب البنوك</h3>
+                        <select id="bankSearchSelect" onchange="renderBankDashboardChart()" class="w-full text-xs px-3 py-2 border rounded-xl bg-slate-50 dark:bg-slate-700 dark:text-white font-bold no-print">
+                            <option value="ALL">كل البنوك والخزينة</option>
+                        </select>
+                    </div>
+                    <div class="relative h-52"><canvas id="bankChart"></canvas></div>
+                </div>
+            </div>
+
+            <!-- Bottom Section: Loss Distribution Doughnut, Dynamic Loss Projects, and Alerts -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Loss Distribution -->
+                <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-4">
+                    <h3 class="font-bold text-sm text-slate-800 dark:text-white">توزيع المصاريف والتكاليف</h3>
+                    <div class="relative h-48"><canvas id="lossDistChart"></canvas></div>
+                </div>
+
+                <!-- Dynamic Loss Projects based on actual entries -->
+                <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-4">
+                    <h3 class="font-bold text-sm text-slate-800 dark:text-white">المشاريع وحالة الأرباح / الخسائر</h3>
+                    <div id="dashProjectsLossContainer" class="space-y-2 text-xs max-h-48 overflow-y-auto"></div>
+                </div>
+
+                <!-- Latest Dynamic Alerts -->
+                <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-4">
+                    <h3 class="font-bold text-sm text-slate-800 dark:text-white">أحدث التنبيهات والأنشطة</h3>
+                    <div id="dashAlertsContainer" class="space-y-3 text-xs max-h-48 overflow-y-auto"></div>
+                </div>
+            </div>
+
+            <!-- Unified Partners Summary Table -->
+            <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-4">
+                <div class="flex justify-between items-center flex-wrap gap-3">
+                    <h3 class="font-bold text-sm text-slate-800 dark:text-white flex items-center gap-2"><i class="fa-solid fa-handshake text-orange-500"></i> كشف حساب الموردين والمقاولين الموحد</h3>
+                    <div class="flex gap-2 items-center no-print">
+                        <input type="text" id="dashPartnerSearchInput" onkeyup="renderUnifiedPartnersSummary()" placeholder="اكتب اسم المورد أو المقاول..." class="px-3 py-1.5 text-xs border rounded-xl w-56 bg-slate-50 dark:bg-slate-700 dark:text-white">
+                        <button onclick="exportTableToExcel('dashUnifiedPartnersTable', 'partners_summary')" class="bg-emerald-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold"><i class="fa-solid fa-file-excel"></i> Excel</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto max-h-72">
+                    <table id="dashUnifiedPartnersTable" class="w-full text-right text-xs">
+                        <thead class="bg-slate-100 dark:bg-slate-700">
+                            <tr>
+                                <th class="p-2.5">اسم الشريك</th>
+                                <th class="p-2.5">النوع</th>
+                                <th class="p-2.5">إجمالي المدفوع</th>
+                                <th class="p-2.5">الرصيد المتبقي</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dashUnifiedPartnersBody" class="divide-y divide-slate-100 dark:divide-slate-700"></tbody>
+                        <tfoot id="dashUnifiedPartnersFooter" class="bg-slate-50 dark:bg-slate-700 font-bold border-t"></tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. JOURNAL ENTRIES TAB -->
+        <div id="journal" class="tab-content hidden space-y-4">
+            <div id="itemManagementCard" class="bg-white dark:bg-slate-800 p-2.5 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 max-w-lg mx-auto space-y-1.5">
+                <div class="flex justify-between items-center border-b pb-1">
+                    <h3 class="font-bold text-xs text-slate-800 dark:text-white flex items-center gap-1.5"><i class="fa-solid fa-tags text-teal-500"></i> إدارة بنود الأعمال</h3>
+                </div>
+                <form onsubmit="addCustomItem(event)" class="flex flex-wrap gap-2 items-end">
+                    <div class="flex-1 min-w-[110px]"><input type="text" id="newItemName" required placeholder="اسم البند..." class="w-full px-2 py-1 border rounded-lg text-xs bg-slate-50 dark:bg-slate-700 dark:text-white"></div>
+                    <div class="flex-1 min-w-[110px]"><input type="text" id="newItemCat" placeholder="التصنيف..." class="w-full px-2 py-1 border rounded-lg text-xs bg-slate-50 dark:bg-slate-700 dark:text-white"></div>
+                    <button type="submit" class="bg-teal-600 text-white px-3 py-1 rounded-lg text-xs font-bold">إضافة</button>
+                </form>
+            </div>
+
+            <!-- Enlarged Frame for Journal Entries Form -->
+            <div id="journalFormCard" class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-md border border-slate-200 dark:border-slate-700 space-y-4 max-w-5xl mx-auto">
+                <div class="flex justify-between items-center border-b pb-3">
+                    <h2 class="text-base font-bold text-slate-800 dark:text-white">تسجيل قيد يومي جديد</h2>
+                </div>
+                <form id="journalForm" onsubmit="saveJournalEntry(event)" class="space-y-4">
+                    <input type="hidden" id="editEntryDocId" value="">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div><label class="block text-xs font-bold mb-1">التاريخ</label><input type="date" id="entryDate" required class="w-full px-3 py-2 border rounded-xl text-xs bg-slate-50 dark:bg-slate-700 dark:text-white"></div>
+                        <div><label class="block text-xs font-bold mb-1">رقم القيد التسلسلي</label><input type="text" id="entryRef" readonly class="w-full px-3 py-2 border rounded-xl text-xs bg-slate-100 dark:bg-slate-900 font-mono font-bold"></div>
+                        <div><label class="block text-xs font-bold mb-1">البيان العام</label><input type="text" id="entryDesc" required placeholder="وصف العملية..." class="w-full px-3 py-2 border rounded-xl text-xs bg-slate-50 dark:bg-slate-700 dark:text-white"></div>
+                    </div>
+                    <div class="border dark:border-slate-700 rounded-2xl p-4 bg-slate-50 dark:bg-slate-700/50 space-y-3">
+                        <div class="flex justify-between items-center">
+                            <h3 class="font-bold text-xs text-slate-700 dark:text-slate-200">القيود (مدين ودائن مع إرفاق فاتورة)</h3>
+                            <button type="button" onclick="addJournalRow()" class="bg-slate-700 text-white px-3 py-1.5 rounded-xl text-xs font-semibold"><i class="fa-solid fa-plus"></i> إضافة سطر</button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-right text-xs">
+                                <thead>
+                                    <tr class="border-b dark:border-slate-600 text-[11px]">
+                                        <th class="p-2">الحساب (اكتب للبحث)</th>
+                                        <th class="p-2">الشريك</th>
+                                        <th class="p-2">البند</th>
+                                        <th class="p-2">مدين</th>
+                                        <th class="p-2">دائن</th>
+                                        <th class="p-2">مركز تكلفة</th>
+                                        <th class="p-2">مرفق الفاتورة</th>
+                                        <th class="p-2 text-center">حذف</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="journalRowsContainer"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center pt-2">
+                        <div class="text-xs font-bold" id="journalBalanceStatus">الفرق: 0.00</div>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="resetJournalForm()" class="bg-gray-200 dark:bg-slate-700 px-4 py-2 rounded-xl text-xs font-bold">إلغاء</button>
+                            <button type="submit" class="bg-[#714B67] hover:bg-[#5c3c53] text-white px-6 py-2 rounded-xl text-xs font-bold shadow">حفظ القيد</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <div class="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-3 max-w-5xl mx-auto">
+                <div class="flex justify-between items-center flex-wrap gap-2">
+                    <h3 class="text-sm font-bold text-slate-800 dark:text-white">سجل القيود اليومية</h3>
+                    <div class="flex gap-2">
+                        <input type="text" id="journalSearch" onkeyup="renderJournalTable()" placeholder="بحث..." class="px-2.5 py-1 text-xs border rounded-lg w-40 bg-slate-50 dark:bg-slate-700 dark:text-white">
+                        <button onclick="exportTableToExcel('journalTable', 'journal_entries')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-xs font-bold"><i class="fa-solid fa-file-excel"></i> Excel</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table id="journalTable" class="w-full text-right text-xs">
+                        <thead class="bg-slate-100 dark:bg-slate-700 text-[11px]">
+                            <tr>
+                                <th>القيد / التاريخ</th>
+                                <th>الحساب</th>
+                                <th>الشريك</th>
+                                <th>البند</th>
+                                <th>مدين</th>
+                                <th>دائن</th>
+                                <th>مركز تكلفة</th>
+                                <th>المرفق</th>
+                                <th class="text-center action-col">تعديل</th>
+                                <th class="text-center action-col">مسح</th>
+                            </tr>
+                        </thead>
+                        <tbody id="journalTableBody" class="divide-y divide-slate-100 dark:divide-slate-700"></tbody>
+                        <tfoot id="journalTableFooter" class="bg-slate-50 dark:bg-slate-700 font-bold border-t-2"></tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. CHART OF ACCOUNTS TAB (With Expand/Collapse Toggle Buttons) -->
+        <div id="coa" class="tab-content hidden space-y-6">
+            <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-6">
+                <div class="flex justify-between items-center border-b pb-3 flex-wrap gap-3">
+                    <h2 class="text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2">
+                        <i class="fa-solid fa-sitemap text-amber-500"></i> شجرة الحسابات (الدليل المحاسبي الشامل)
+                    </h2>
+                    <div class="flex gap-2">
+                        <button onclick="exportCOAToExcel()" class="bg-indigo-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold"><i class="fa-solid fa-file-excel"></i> تصدير (Excel)</button>
+                        <label id="importCoaLabel" class="bg-teal-600 hover:bg-teal-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer hidden">
+                            <i class="fa-solid fa-upload"></i> استيراد شجرة الحسابات
+                            <input type="file" accept=".xlsx, .xls, .csv" onchange="importCOAFromExcel(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div id="accountFormCard" class="bg-slate-50 dark:bg-slate-700/40 p-6 rounded-2xl border dark:border-slate-700 h-fit space-y-4">
+                        <h3 class="text-sm font-bold mb-4 text-slate-800 dark:text-white border-b pb-2">إضافة حساب جديد</h3>
+                        <form onsubmit="saveAccountForm(event)" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold mb-1">نوع الحساب</label>
+                                <select id="accType" required onchange="autoGenerateAccountCode()" class="w-full px-3 py-2 border rounded-xl text-sm bg-white dark:bg-slate-800 dark:text-white font-bold">
+                                    <option value="أصول">1 - الأصول</option>
+                                    <option value="خصوم">2 - الالتزامات والخصوم</option>
+                                    <option value="حقوق ملكية">3 - حقوق الملكية</option>
+                                    <option value="إيرادات">4 - إيرادات النشاط</option>
+                                    <option value="مصاريف">5 - المصروفات العمومية</option>
+                                    <option value="تكاليف إيرادات">6 - تكاليف النشاط</option>
+                                </select>
+                            </div>
+                            <div><label class="block text-xs font-bold mb-1">الكود التلقائي</label><input type="text" id="accCode" required readonly class="w-full px-3 py-2 border rounded-xl text-sm bg-slate-100 dark:bg-slate-900 font-mono font-bold"></div>
+                            <div><label class="block text-xs font-bold mb-1">اسم الحساب</label><input type="text" id="accName" required placeholder="اسم الحساب..." class="w-full px-3 py-2 border rounded-xl text-sm bg-white dark:bg-slate-800 dark:text-white"></div>
+                            <button type="submit" class="w-full bg-[#714B67] text-white py-2 rounded-xl text-xs font-bold shadow">حفظ الحساب</button>
+                        </form>
+                    </div>
+
+                    <!-- Tree View UI with Expand/Collapse (+) Buttons -->
+                    <div class="lg:col-span-2 space-y-4 bg-slate-50 dark:bg-slate-900/60 p-6 rounded-2xl border dark:border-slate-700">
+                        <h3 class="text-xs font-bold text-slate-500 dark:text-slate-400 border-b pb-2">شجرة الحسابات الهيكلية (اضغط + للإخفاء/الإظهار)</h3>
+                        <div id="coaTreeContainer" class="space-y-2 text-xs font-semibold overflow-y-auto max-h-[450px] p-2"></div>
+                    </div>
+                </div>
+
+                <div id="migrationSectionContainer" class="border-t pt-6 space-y-4">
+                    <h3 class="font-bold text-sm text-[#714B67] dark:text-purple-300 flex items-center gap-2">
+                        <i class="fa-solid fa-right-left"></i> إدارة الحسابات المرحلة (أرصدة أول الفترة)
+                    </h3>
+                    <div class="bg-slate-50 dark:bg-slate-700/50 p-4 rounded-2xl border flex flex-wrap gap-3 items-end">
+                        <div class="flex-1 min-w-[200px]">
+                            <label class="block text-xs font-bold mb-1">اختر الحساب للترحيل:</label>
+                            <select id="migrateAccountSelect" class="w-full px-3 py-2 border rounded-xl text-xs bg-white dark:bg-slate-800 font-bold"></select>
+                        </div>
+                        <div class="w-36">
+                            <label class="block text-xs font-bold mb-1">رصيد أول الفترة:</label>
+                            <input type="number" step="0.01" id="migrateOpeningBal" value="0" class="w-full px-3 py-2 border rounded-xl text-xs bg-white dark:bg-slate-800">
+                        </div>
+                        <div class="w-28">
+                            <label class="block text-xs font-bold mb-1">النوع:</label>
+                            <select id="migrateOpeningType" class="w-full px-3 py-2 border rounded-xl text-xs bg-white dark:bg-slate-800">
+                                <option value="debit">مدين</option>
+                                <option value="credit">دائن</option>
+                            </select>
+                        </div>
+                        <button type="button" onclick="executeAccountMigration()" class="bg-teal-600 hover:bg-teal-700 text-white px-5 py-2 rounded-xl text-xs font-bold shadow">
+                            <i class="fa-solid fa-arrow-right-to-bracket"></i> ترحيل الحساب
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table id="migratedAccountsTable" class="w-full text-right text-xs">
+                            <thead class="bg-slate-100 dark:bg-slate-700">
+                                <tr>
+                                    <th class="p-2.5">الكود</th>
+                                    <th class="p-2.5">اسم الحساب</th>
+                                    <th class="p-2.5">رصيد أول المدة</th>
+                                    <th class="p-2.5 text-center action-col">إجراءات (مسح)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="migratedAccountsBody" class="divide-y divide-slate-100 dark:divide-slate-700"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- 4. GENERAL LEDGER TAB -->
+        <div id="ledger" class="tab-content hidden space-y-6">
+            <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-4">
+                <div class="flex justify-between items-center border-b pb-3 flex-wrap gap-3">
+                    <h2 class="text-lg font-bold text-slate-800 dark:text-white">دفتر الأستاذ العام</h2>
+                    <div class="flex gap-2">
+                        <button onclick="exportTableToExcel('ledgerTable', 'general_ledger')" class="bg-emerald-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold"><i class="fa-solid fa-file-excel"></i> Excel</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-xs font-bold mb-1">اختر الحساب (اكتب اسم الحساب للبحث السريع)</label>
+                        <input type="text" id="ledgerAccountInput" placeholder="اكتب للبحث..." oninput="filterLedgerAccounts(this.value)" class="w-full px-3 py-2 border rounded-xl text-sm bg-slate-50 dark:bg-slate-700 dark:text-white mb-1">
+                        <select id="ledgerAccountSelect" class="w-full px-3 py-2 border rounded-xl text-sm bg-slate-50 dark:bg-slate-700 dark:text-white" size="4" onchange="selectLedgerAccount(this)"></select>
+                        <input type="hidden" id="selectedLedgerCode" value="">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">فلتر بمركز التكلفة (المشروع):</label>
+                        <select id="ledgerProjectSelect" class="w-full px-3 py-2 border rounded-xl text-sm bg-slate-50 dark:bg-slate-700 dark:text-white" onchange="renderLedger()">
+                            <option value="ALL">كل المشاريع / بدون</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table id="ledgerTable" class="w-full text-right text-sm">
+                        <thead class="bg-slate-100 dark:bg-slate-700 text-xs">
+                            <tr>
+                                <th>التاريخ</th>
+                                <th>رقم القيد</th>
+                                <th>كود الحساب</th>
+                                <th>البيان</th>
+                                <th>الشريك</th>
+                                <th>مركز التكلفة</th>
+                                <th>مدين</th>
+                                <th>دائن</th>
+                                <th>الرصيد</th>
+                                <th>المرفق / الفاتورة</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ledgerTableBody" class="divide-y divide-slate-100 dark:divide-slate-700"></tbody>
+                        <tfoot id="ledgerTableFooter" class="bg-slate-50 dark:bg-slate-700 font-bold border-t-2"></tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. TRIAL BALANCE TAB -->
+        <div id="trial" class="tab-content hidden space-y-6">
+            <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-4">
+                <div class="flex justify-between items-center border-b pb-3 flex-wrap gap-3">
+                    <h2 class="text-lg font-bold text-slate-800 dark:text-white">ميزان المراجعة</h2>
+                    <div class="flex gap-2">
+                        <button onclick="exportTableToExcel('trialTable', 'trial_balance')" class="bg-emerald-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold"><i class="fa-solid fa-file-excel"></i> Excel</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table id="trialTable" class="w-full text-right text-xs">
+                        <thead class="bg-slate-100 dark:bg-slate-700">
+                            <tr>
+                                <th>الكود</th>
+                                <th>اسم الحساب</th>
+                                <th>افتتاحي مدين</th>
+                                <th>افتتاحي دائن</th>
+                                <th>حركة مدين</th>
+                                <th>حركة دائن</th>
+                                <th>إجمالي مدين</th>
+                                <th>إجمالي دائن</th>
+                                <th>رصيد نهائي مدين</th>
+                                <th>رصيد نهائي دائن</th>
+                            </tr>
+                        </thead>
+                        <tbody id="trialTableBody" class="divide-y divide-slate-100 dark:divide-slate-700"></tbody>
+                        <tfoot id="trialTableFooter" class="bg-slate-50 dark:bg-slate-700 font-bold border-t-2"></tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. INCOME STATEMENT TAB -->
+        <div id="income" class="tab-content hidden space-y-6">
+            <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 max-w-4xl mx-auto space-y-6">
+                <div class="flex justify-between items-center border-b pb-4 flex-wrap gap-3">
+                    <h2 class="text-xl font-black text-slate-800 dark:text-white">قائمة الدخل</h2>
+                    <div class="flex gap-2">
+                        <button onclick="exportTableToExcel('incomeArea', 'income_statement')" class="bg-emerald-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold"><i class="fa-solid fa-file-excel"></i> Excel</button>
+                    </div>
+                </div>
+                <div id="incomeArea" class="space-y-4">
+                    <div><h3 class="font-bold text-emerald-700 bg-emerald-50 dark:bg-emerald-950 p-2.5 rounded-xl text-sm">أولاً: الإيرادات</h3><div id="incomeRevenuesList" class="p-2 space-y-1 text-sm"></div></div>
+                    <div><h3 class="font-bold text-amber-700 bg-amber-50 dark:bg-amber-950 p-2.5 rounded-xl text-sm">ثانياً: تكاليف الإيرادات</h3><div id="incomeCostOfRevList" class="p-2 space-y-1 text-sm"></div></div>
+                    <div class="p-4 bg-purple-900 text-white rounded-xl flex justify-between items-center text-sm font-bold">
+                        <span>مجمل الربح (Gross Profit):</span><span id="incomeGrossProfit">0.00</span>
+                    </div>
+                    <div><h3 class="font-bold text-rose-700 bg-rose-50 dark:bg-rose-950 p-2.5 rounded-xl text-sm">ثالثاً: المصروفات العمومية والإدارية</h3><div id="incomeExpensesList" class="p-2 space-y-1 text-sm"></div></div>
+                    <div class="p-4 bg-slate-900 text-white rounded-2xl flex justify-between items-center text-base font-black">
+                        <span>صافي أرباح وخسائر العام:</span><span id="incomeNetResult">0.00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 7. BALANCE SHEET TAB -->
+        <div id="balance" class="tab-content hidden space-y-6">
+            <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 max-w-4xl mx-auto space-y-6">
+                <div class="flex justify-between items-center border-b pb-4 flex-wrap gap-3">
+                    <h2 class="text-xl font-black text-slate-800 dark:text-white">الميزانية العمومية</h2>
+                    <div class="flex gap-2">
+                        <button onclick="exportTableToExcel('balanceArea', 'balance_sheet')" class="bg-emerald-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold"><i class="fa-solid fa-file-excel"></i> Excel</button>
+                    </div>
+                </div>
+                <div id="balanceArea" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="border rounded-2xl p-4 bg-slate-50 dark:bg-slate-700/50 space-y-2">
+                        <h3 class="font-bold text-blue-700 text-sm border-b pb-1">الأصول</h3>
+                        <div id="bsAssetsList" class="space-y-1 text-sm"></div>
+                    </div>
+                    <div class="border rounded-2xl p-4 bg-slate-50 dark:bg-slate-700/50 space-y-2">
+                        <h3 class="font-bold text-indigo-700 text-sm border-b pb-1">الخصوم وحقوق الملكية</h3>
+                        <div id="bsLiabilitiesList" class="space-y-1 text-sm"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 8. BUSINESS PARTNERS TAB -->
+        <div id="partners" class="tab-content hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div id="partnerFormCard" class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 h-fit">
+                    <h2 class="text-lg font-bold mb-4 border-b pb-2">إضافة شريك أعمال جديد</h2>
+                    <form onsubmit="addPartner(event)" class="space-y-4">
+                        <div><label class="block text-xs font-bold mb-1">اسم الشريك</label><input type="text" id="partnerName" required class="w-full px-3 py-2 border rounded-xl text-sm bg-slate-50 dark:bg-slate-700 dark:text-white"></div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">النوع</label>
+                            <select id="partnerType" required class="w-full px-3 py-2 border rounded-xl text-sm bg-slate-50 dark:bg-slate-700 dark:text-white">
+                                <option value="عميل">عميل</option>
+                                <option value="مورد">مورد</option>
+                                <option value="مقاول">مقاول باطن</option>
+                            </select>
+                        </div>
+                        <div><label class="block text-xs font-bold mb-1">مركز التكلفة / المشروع:</label><select id="partnerProject" class="w-full px-3 py-2 border rounded-xl text-sm bg-slate-50 dark:bg-slate-700 dark:text-white"><option value="">بدون مركز تكلفة</option></select></div>
+                        <div><label class="block text-xs font-bold mb-1">رقم الهاتف</label><input type="text" id="partnerPhone" class="w-full px-3 py-2 border rounded-xl text-sm bg-slate-50 dark:bg-slate-700 dark:text-white"></div>
+                        <button type="submit" class="w-full bg-[#714B67] hover:bg-[#5c3c53] text-white py-2 rounded-xl text-xs font-bold shadow">حفظ الشريك</button>
+                    </form>
+                </div>
+                <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 lg:col-span-2 space-y-4">
+                    <div class="flex justify-between items-center flex-wrap gap-3">
+                        <h2 class="text-lg font-bold">شركاء الأعمال</h2>
+                        <div class="flex gap-2">
+                            <input type="text" id="partnerSearchInput" onkeyup="renderPartners()" placeholder="بحث عن شريك..." class="px-3 py-1 text-xs border rounded-xl w-40 bg-slate-50 dark:bg-slate-700 dark:text-white">
+                            <button onclick="exportTableToExcel('partnersTable', 'partners')" class="bg-emerald-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold"><i class="fa-solid fa-file-excel"></i> Excel</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table id="partnersTable" class="w-full text-right text-sm">
+                            <thead class="bg-slate-100 dark:bg-slate-700 text-xs">
+                                <tr>
+                                    <th>الاسم</th>
+                                    <th>النوع</th>
+                                    <th>مركز التكلفة</th>
+                                    <th>الهاتف</th>
+                                    <th class="text-center action-col">إجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="partnersTableBody" class="divide-y divide-slate-100 dark:divide-slate-700"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 9. STATEMENTS TAB -->
+        <div id="statements" class="tab-content hidden space-y-6">
+            <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-6">
+                <div class="flex justify-between items-center border-b pb-4 flex-wrap gap-3">
+                    <h2 class="text-lg font-bold">كشف حساب مراكز تكلفة المشاريع</h2>
+                    <div class="flex gap-2">
+                        <button onclick="exportTableToExcel('statementReportArea', 'project_statement')" class="bg-emerald-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold"><i class="fa-solid fa-file-excel"></i> Excel</button>
+                        <button onclick="exportTableToPDF('statementReportArea', 'Project_Statement')" class="bg-rose-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold mb-1">اختر المشروع</label>
+                        <select id="statementProjectSelect" onchange="renderStatement()" class="w-full px-3 py-2 border rounded-xl text-sm bg-slate-50 dark:bg-slate-700 dark:text-white font-bold"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">فلتر بالبند:</label>
+                        <select id="statementItemSelect" onchange="renderStatement()" class="w-full px-3 py-2 border rounded-xl text-sm bg-slate-50 dark:bg-slate-700 dark:text-white font-bold">
+                            <option value="ALL">كل البنود</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="statementReportArea" class="space-y-6 border p-6 rounded-2xl bg-white dark:bg-slate-800">
+                    <div class="text-center border-b pb-4"><h3 id="statementReportTitle" class="text-xl font-bold">كشف حساب المشروع</h3></div>
+                    <div class="overflow-x-auto">
+                        <table id="statementTable" class="w-full text-right text-xs">
+                            <thead class="bg-slate-100 dark:bg-slate-700 text-xs">
+                                <tr>
+                                    <th>التاريخ</th>
+                                    <th>رقم القيد</th>
+                                    <th>البيان</th>
+                                    <th>البند</th>
+                                    <th>مدين (مصاريف)</th>
+                                    <th>دائن (إيرادات/دفعات)</th>
+                                    <th>نسبة الإشراف</th>
+                                    <th>الرصيد التراكمي</th>
+                                    <th>المرفق</th>
+                                </tr>
+                            </thead>
+                            <tbody id="statementTableBody"></tbody>
+                            <tfoot id="statementTableFooter" class="bg-slate-50 dark:bg-slate-700 font-bold border-t-2"></tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 10. PROJECTS TAB -->
+        <div id="projects" class="tab-content hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div id="projectFormCard" class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 h-fit">
+                    <h2 class="text-lg font-bold mb-4 border-b pb-2">إضافة مشروع / مركز تكلفة</h2>
+                    <form onsubmit="addProject(event)" class="space-y-4">
+                        <div><label class="block text-xs font-bold mb-1">اسم المشروع</label><input type="text" id="projName" required class="w-full px-3 py-2 border rounded-xl text-sm bg-slate-50 dark:bg-slate-700 dark:text-white"></div>
+                        <div><label class="block text-xs font-bold mb-1">قيمة العقد</label><input type="number" id="projBudget" required class="w-full px-3 py-2 border rounded-xl text-sm bg-slate-50 dark:bg-slate-700 dark:text-white"></div>
+                        <div><label class="block text-xs font-bold mb-1">نسبة الإشراف (%)</label><input type="number" id="projSupRate" required value="10" class="w-full px-3 py-2 border rounded-xl text-sm bg-slate-50 dark:bg-slate-700 dark:text-white"></div>
+                        <button type="submit" class="w-full bg-[#714B67] hover:bg-[#5c3c53] text-white py-2 rounded-xl text-xs font-bold shadow">حفظ المشروع</button>
+                    </form>
+                </div>
+                <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 lg:col-span-2 space-y-4">
+                    <div class="flex justify-between items-center flex-wrap gap-3">
+                        <h2 class="text-lg font-bold">مشاريع المقاولات ومراكز التكلفة</h2>
+                        <div class="flex gap-2">
+                            <button onclick="exportTableToExcel('projectsTable', 'projects')" class="bg-emerald-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold"><i class="fa-solid fa-file-excel"></i> Excel</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table id="projectsTable" class="w-full text-right text-sm">
+                            <thead class="bg-slate-100 dark:bg-slate-700 text-xs">
+                                <tr>
+                                    <th>المشروع</th>
+                                    <th>العقد</th>
+                                    <th>الإشراف</th>
+                                    <th>الإيرادات</th>
+                                    <th>المصاريف</th>
+                                </tr>
+                            </thead>
+                            <tbody id="projectsTableBody" class="divide-y divide-slate-100 dark:divide-slate-700"></tbody>
+                            <tfoot id="projectsTableFooter" class="bg-slate-50 dark:bg-slate-700 font-bold border-t-2"></tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 11. REPORTS TAB (With Select Dropdown Filters & No Results Handling) -->
+        <div id="reports" class="tab-content hidden space-y-4">
+            <div class="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-4 max-w-4xl mx-auto">
+                <div class="flex justify-between items-center border-b pb-3 flex-wrap gap-2">
+                    <h2 class="text-sm font-bold"><i class="fa-solid fa-chart-line text-emerald-500"></i> تقارير المصروفات وتكاليف الإيرادات</h2>
+                </div>
+
+                <!-- Expenses Section with Dropdown Filter -->
+                <div class="space-y-3 border-b pb-4">
+                    <div class="flex justify-between items-center flex-wrap gap-2">
+                        <h3 class="font-bold text-xs text-slate-800 dark:text-white"><i class="fa-solid fa-receipt text-rose-500"></i> جدول حسابات المصروفات العمومية</h3>
+                        <div class="flex gap-2 items-center">
+                            <select id="expenseDropdownFilter" onchange="renderReports()" class="px-2.5 py-1 text-xs border rounded-lg bg-slate-50 dark:bg-slate-700 dark:text-white font-bold">
+                                <option value="ALL">كل المصروفات</option>
+                            </select>
+                            <button onclick="exportTableToExcel('expensesTable', 'expenses_report')" class="bg-emerald-600 text-white px-2 py-1 rounded-lg text-[11px] font-bold"><i class="fa-solid fa-file-excel"></i> Excel</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table id="expensesTable" class="w-full text-right text-xs">
+                            <thead class="bg-slate-100 dark:bg-slate-700 text-[11px]">
+                                <tr>
+                                    <th>كود الحساب</th>
+                                    <th>اسم حساب المصروف</th>
+                                    <th>الإجمالي المدين (EGP)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="expensesTableBody" class="divide-y divide-slate-100 dark:divide-slate-700"></tbody>
+                            <tfoot id="expensesTableFooter" class="bg-slate-50 dark:bg-slate-700 font-bold border-t-2"></tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Cost of Revenues Section with Dropdowns -->
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center flex-wrap gap-2">
+                        <h3 class="font-bold text-xs text-slate-800 dark:text-white"><i class="fa-solid fa-layer-group text-amber-500"></i> جدول حسابات تكاليف الإيرادات</h3>
+                        <div class="flex gap-2 items-center">
+                            <select id="costRevDropdownFilter" onchange="renderReports()" class="px-2.5 py-1 text-xs border rounded-lg bg-slate-50 dark:bg-slate-700 dark:text-white font-bold">
+                                <option value="ALL">كل تكاليف الإيرادات</option>
+                            </select>
+                            <button onclick="exportTableToExcel('costRevTable', 'cost_of_revenues_report')" class="bg-emerald-600 text-white px-2 py-1 rounded-lg text-[11px] font-bold"><i class="fa-solid fa-file-excel"></i> Excel</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-bold mb-1">فلتر بالمشروع (مركز التكلفة):</label>
+                            <select id="reportProjectFilter" onchange="renderReports()" class="w-full px-2.5 py-1.5 border rounded-lg text-xs bg-slate-50 dark:bg-slate-700 dark:text-white font-bold">
+                                <option value="ALL">كل المشاريع / عام</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold mb-1">فلتر بالبند:</label>
+                            <select id="reportItemFilter" onchange="renderReports()" class="w-full px-2.5 py-1.5 border rounded-lg text-xs bg-slate-50 dark:bg-slate-700 dark:text-white font-bold">
+                                <option value="ALL">كل البنود</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table id="costRevTable" class="w-full text-right text-xs">
+                            <thead class="bg-slate-100 dark:bg-slate-700 text-[11px]">
+                                <tr>
+                                    <th>كود الحساب</th>
+                                    <th>اسم حساب التكلفة</th>
+                                    <th>المشروع المرتبط</th>
+                                    <th>البند المرتبط</th>
+                                    <th>الإجمالي (EGP)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="costRevTableBody" class="divide-y divide-slate-100 dark:divide-slate-700"></tbody>
+                            <tfoot id="costRevTableFooter" class="bg-slate-50 dark:bg-slate-700 font-bold border-t-2"></tfoot>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- 12. CUSTODY TAB -->
+        <div id="custody" class="tab-content hidden space-y-4">
+            <div class="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-4 max-w-4xl mx-auto">
+                <div class="flex justify-between items-center border-b pb-3 flex-wrap gap-2">
+                    <h2 class="text-sm font-bold"><i class="fa-solid fa-wallet text-amber-500"></i> كشف متابعة العهد والسلف</h2>
+                    <div class="flex gap-2">
+                        <input type="text" id="custodySearchInput" onkeyup="renderCustodyReport()" placeholder="بحث في العهد..." class="px-2.5 py-1 text-xs border rounded-lg w-40 bg-slate-50 dark:bg-slate-700 dark:text-white">
+                        <button onclick="exportTableToExcel('custodyTable', 'custody_report')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold"><i class="fa-solid fa-file-excel"></i> Excel</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table id="custodyTable" class="w-full text-right text-xs">
+                        <thead class="bg-slate-100 dark:bg-slate-700 text-[11px]">
+                            <tr>
+                                <th>اسم العهدة (اسم الحساب)</th>
+                                <th>إجمالي العهدة المستلمة (دائن)</th>
+                                <th>إجمالي المصروف (مدين)</th>
+                                <th>الرصيد المتبقي</th>
+                            </tr>
+                        </thead>
+                        <tbody id="custodyTableBody" class="divide-y divide-slate-100 dark:divide-slate-700"></tbody>
+                        <tfoot id="custodyTableFooter" class="bg-slate-50 dark:bg-slate-700 font-bold border-t-2"></tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- App Logic Script -->
+    <script>
+        const supabaseUrl = 'https://ffgkjighmnfciokcfnek.supabase.co';
+        const supabaseKey = 'sb_publishable_f1e64HS2ghUvdqXdMdBEVQ_pM_vTrJq';
+        let supabaseClient = null;
+        try { supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey); } catch(e) {}
+
+        window.currentUser = { username: 'admin', role: 'Admin' };
+
+        window.dbData = {
+            accounts: [
+                { code: '1101', name: 'الصندوق الرئيسي / Main Cash', type: 'أصول' },
+                { code: '1102', name: 'البنك الأهلي / National Bank', type: 'أصول' },
+                { code: '1201', name: 'العملاء والمدينون / Clients', type: 'أصول' },
+                { code: '2101', name: 'الموردون والدائنون / Suppliers', type: 'خصوم' },
+                { code: '3101', name: 'رأس المال / Capital', type: 'حقوق ملكية' },
+                { code: '4101', name: 'إيرادات المبيعات / Sales Revenue', type: 'إيرادات' },
+                { code: '5101', name: 'المصروفات العمومية والإدارية / General Expenses', type: 'مصاريف' },
+                { code: '5102', name: 'مصروفات الإيجار والخدمات / Rent & Utilities', type: 'مصاريف' },
+                { code: '6101', name: 'تكاليف الإيرادات (المقاولات) / Cost of Revenues', type: 'تكاليف إيرادات' },
+                { code: '6102', name: 'تكاليف المواد الخام / Raw Materials Cost', type: 'تكاليف إيرادات' },
+                { code: '1301', name: 'محمد', type: 'أصول' }
+            ],
+            migratedAccounts: [],
+            items: [
+                { name: 'أعمال السباكة / Plumbing' },
+                { name: 'أعمال الكهرباء / Electrical' },
+                { name: 'أعمال المحارة والدهانات / Painting' },
+                { name: 'عهدة' }
+            ],
+            partners: [],
+            projects: [
+                { name: 'الفرع الرئيسي / Main Branch', budget: 1000000, supRate: 10 },
+                { name: 'فرع العاصمة / Capital Branch', budget: 500000, supRate: 10 }
+            ],
+            journalEntries: [],
+            notes: [],
+            chatMessages: [],
+            users: [
+                { id: 'u_1', username: 'Noya', password: '01152550646', role: 'Admin', status: 'approved', assignedProject: '' }
+            ]
+        };
+
+        let isCloudActive = false;
+        let currentLang = 'ar';
+        let activeTabId = 'dashboard';
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'ar' ? 'en' : 'ar';
+            const root = document.getElementById('htmlRoot');
+            root.setAttribute('dir', currentLang === 'ar' ? 'rtl' : 'ltr');
+            root.setAttribute('lang', currentLang);
+            document.getElementById('langBtnText').innerText = currentLang === 'ar' ? 'EN' : 'AR';
+            renderActiveTabData();
+        }
+
+        function toggleDarkMode() {
+            const root = document.getElementById('htmlRoot');
+            const icon = document.getElementById('darkModeIcon');
+            root.classList.toggle('dark');
+            const isDark = root.classList.contains('dark');
+            localStorage.setItem('noya_dark_mode', isDark ? 'enabled' : 'disabled');
+            if(icon) {
+                icon.className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+            }
+        }
+
+        function showSuccessPopup(title, message) {
+            document.getElementById('popupTitle').innerText = title;
+            document.getElementById('popupMessage').innerText = message;
+            document.getElementById('successPopupModal').classList.remove('hidden');
+        }
+        function closeSuccessPopup() { document.getElementById('successPopupModal').classList.add('hidden'); }
+
+        let confirmCallback = null;
+        function showConfirmModal(title, desc, isDelete, callback) {
+            document.getElementById('confirmModalTitle').innerText = title;
+            document.getElementById('confirmModalDesc').innerText = desc;
+            const btn = document.getElementById('confirmActionBtn');
+            const iconBox = document.getElementById('confirmIconBox');
+            if(isDelete) {
+                btn.className = "flex-1 bg-rose-600 hover:bg-rose-700 text-white py-2.5 rounded-xl text-xs font-bold shadow transition";
+                iconBox.className = "w-16 h-16 bg-rose-100 dark:bg-rose-950/60 text-rose-600 rounded-full flex items-center justify-center mx-auto text-3xl shadow-inner";
+                iconBox.innerHTML = '<i class="fa-solid fa-trash-can"></i>';
+            } else {
+                btn.className = "flex-1 bg-amber-600 hover:bg-amber-700 text-white py-2.5 rounded-xl text-xs font-bold shadow transition";
+                iconBox.className = "w-16 h-16 bg-amber-100 dark:bg-amber-950/60 text-amber-600 rounded-full flex items-center justify-center mx-auto text-3xl shadow-inner";
+                iconBox.innerHTML = '<i class="fa-solid fa-pen-to-square"></i>';
+            }
+            confirmCallback = callback;
+            document.getElementById('confirmActionModal').classList.remove('hidden');
+        }
+        function closeConfirmModal(result) {
+            document.getElementById('confirmActionModal').classList.add('hidden');
+            if(result && typeof confirmCallback === 'function') confirmCallback();
+            confirmCallback = null;
+        }
+
+        function openImageModal(imgSrc) {
+            document.getElementById('modalAttachmentImg').src = imgSrc;
+            document.getElementById('downloadAttachmentBtn').href = imgSrc;
+            document.getElementById('imageAttachmentModal').classList.remove('hidden');
+        }
+        function closeImageModal() { document.getElementById('imageAttachmentModal').classList.add('hidden'); }
+
+        function openNoteDetailsModal(id) {
+            const note = window.dbData.notes.find(n => n.id === id);
+            if(!note) return;
+            document.getElementById('modalNoteTitle').innerText = note.title;
+            document.getElementById('modalNoteAuthor').innerText = 'الكاتب: ' + (note.author || 'مدير النظام');
+            document.getElementById('modalNoteDate').innerText = 'التاريخ: ' + note.date;
+            document.getElementById('modalNoteDesc').innerText = note.desc;
+            document.getElementById('noteDetailsModal').classList.remove('hidden');
+        }
+        function closeNoteModal() { document.getElementById('noteDetailsModal').classList.add('hidden'); }
+
+        function toggleNotesDropdown() {
+            const dropdown = document.getElementById('notesDropdown');
+            dropdown.classList.toggle('hidden');
+            if(!dropdown.classList.contains('hidden')) renderQuickNotes();
+        }
+
+        async function saveQuickNote() {
+            const title = document.getElementById('quickNoteTitle').value.trim();
+            const desc = document.getElementById('quickNoteDesc').value.trim();
+            const editId = document.getElementById('editNoteId').value;
+            if(!title || !desc) { showSuccessPopup('تنبيه', 'الرجاء إدخال عنوان وتفاصيل المذكرة'); return; }
+
+            const authorName = window.currentUser ? window.currentUser.username : 'مدير النظام';
+
+            if(editId) {
+                showConfirmModal('تأكيد التعديل', 'هل أنت متأكد من رغبتك في تعديل هذه المذكرة؟', false, async () => {
+                    const note = window.dbData.notes.find(n => n.id === editId);
+                    if(note) { note.title = title; note.desc = desc; note.author = authorName; }
+                    document.getElementById('editNoteId').value = '';
+                    document.getElementById('quickNoteTitle').value = '';
+                    document.getElementById('quickNoteDesc').value = '';
+                    document.getElementById('noteSaveBtn').innerText = 'حفظ المذكرة';
+                    renderQuickNotes();
+                    if(isCloudActive && supabaseClient) { try { await supabaseClient.from('noya_notes').upsert(window.dbData.notes); } catch(e){} }
+                    showSuccessPopup('تم التعديل', 'تم تعديل المذكرة بنجاح.');
+                });
+            } else {
+                const note = { id: 'note_' + Date.now(), title, desc, date: new Date().toISOString().split('T')[0], author: authorName };
+                window.dbData.notes.push(note);
+                document.getElementById('quickNoteTitle').value = '';
+                document.getElementById('quickNoteDesc').value = '';
+                renderQuickNotes();
+                if(isCloudActive && supabaseClient) { try { await supabaseClient.from('noya_notes').upsert(window.dbData.notes); } catch(e){} }
+                showSuccessPopup('تم الحفظ', 'تم حفظ المذكرة بنجاح.');
+            }
+        }
+
+        function editQuickNote(id) {
+            const note = window.dbData.notes.find(n => n.id === id);
+            if(!note) return;
+            document.getElementById('editNoteId').value = note.id;
+            document.getElementById('quickNoteTitle').value = note.title;
+            document.getElementById('quickNoteDesc').value = note.desc;
+            document.getElementById('noteSaveBtn').innerText = 'تعديل المذكرة';
+        }
+
+        async function deleteQuickNote(id) {
+            showConfirmModal('تأكيد الحذف', 'هل أنت متأكد من مسح هذه المذكرة؟', true, async () => {
+                window.dbData.notes = window.dbData.notes.filter(n => n.id !== id);
+                renderQuickNotes();
+                if(isCloudActive && supabaseClient) {
+                    try { await supabaseClient.from('noya_notes').delete().eq('id', id); } catch(e){}
+                }
+                showSuccessPopup('تم الحذف', 'تم مسح المذكرة بنجاح.');
+            });
+        }
+
+        function renderQuickNotes() {
+            const container = document.getElementById('quickNotesListContainer');
+            if(!container) return;
+            container.innerHTML = '';
+            if(window.dbData.notes.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">لا توجد مذكرات محفوظة.</p>`;
+                return;
+            }
+            window.dbData.notes.forEach(n => {
+                container.innerHTML += `
+                    <div class="bg-slate-50 dark:bg-slate-700/50 p-2.5 rounded-xl border space-y-1 cursor-pointer hover:bg-slate-100 transition" onclick="openNoteDetailsModal('${n.id}')">
+                        <div class="flex justify-between font-bold text-pink-600">
+                            <span>${n.title}</span>
+                            <div class="flex gap-1" onclick="event.stopPropagation()">
+                                <button onclick="editQuickNote('${n.id}')" class="text-blue-600" title="Edit"><i class="fa-solid fa-pen"></i></button>
+                                <button onclick="deleteQuickNote('${n.id}')" class="text-rose-600" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </div>
+                        <p class="text-slate-600 dark:text-slate-300 text-[11px] line-clamp-1">${n.desc}</p>
+                        <div class="flex justify-between text-[9px] text-slate-400">
+                            <span>الكاتب: ${n.author || 'مدير النظام'}</span>
+                            <span>${n.date}</span>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function toggleGroupChat() {
+            const box = document.getElementById('groupChatBox');
+            box.classList.toggle('hidden');
+            if(!box.classList.contains('hidden')) {
+                document.getElementById('chatNotificationBadge').classList.add('hidden');
+                renderGroupChatMessages();
+            }
+        }
+
+        async function sendGroupChatMessage() {
+            const input = document.getElementById('groupChatInput');
+            const txt = input.value.trim();
+            if(!txt) return;
+
+            const chatMsg = { 
+                id: 'm_' + Date.now(), 
+                username: window.currentUser ? window.currentUser.username : 'مدير النظام', 
+                text: txt, 
+                time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) 
+            };
+            
+            window.dbData.chatMessages.push(chatMsg);
+            input.value = '';
+            renderGroupChatMessages();
+
+            if(isCloudActive && supabaseClient) {
+                try { await supabaseClient.from('noya_chat_messages').upsert([chatMsg]); } catch(e) {}
+            }
+        }
+
+        function renderGroupChatMessages() {
+            const container = document.getElementById('groupChatMessages');
+            if(!container) return;
+            container.innerHTML = '';
+            const currentUsername = window.currentUser ? window.currentUser.username : 'مدير النظام';
+
+            window.dbData.chatMessages.forEach(m => {
+                const isMe = m.username === currentUsername;
+                container.innerHTML += `
+                    <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
+                        <div class="p-3 rounded-xl max-w-[85%] text-xs shadow-sm ${isMe ? 'bg-purple-600 text-white rounded-bl-none' : 'bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-100 rounded-br-none'}">
+                            <div class="font-bold text-[10px] text-amber-300 mb-0.5">${m.username}</div>
+                            <p>${m.text}</p>
+                            <div class="text-[9px] text-right mt-1 opacity-70">${m.time}</div>
+                        </div>
+                    </div>
+                `;
+            });
+            container.scrollTop = container.scrollHeight;
+        }
+
+        async function initHybridSync() {
+            if(supabaseClient) {
+                try {
+                    const [accRes, itmRes, ptrRes, prjRes, jnlRes, chatRes, notRes, usrRes, migRes] = await Promise.all([
+                        supabaseClient.from('noya_accounts').select('*'),
+                        supabaseClient.from('noya_items').select('*'),
+                        supabaseClient.from('noya_partners').select('*'),
+                        supabaseClient.from('noya_projects').select('*'),
+                        supabaseClient.from('noya_journal_entries').select('*'),
+                        supabaseClient.from('noya_chat_messages').select('*'),
+                        supabaseClient.from('noya_notes').select('*'),
+                        supabaseClient.from('noya_users').select('*'),
+                        supabaseClient.from('noya_migrated_accounts').select('*')
+                    ]);
+
+                    if(accRes.data && accRes.data.length > 0) window.dbData.accounts = accRes.data;
+                    if(itmRes.data && itmRes.data.length > 0) window.dbData.items = itmRes.data;
+                    if(ptrRes.data) window.dbData.partners = ptrRes.data;
+                    if(prjRes.data && prjRes.data.length > 0) window.dbData.projects = prjRes.data;
+                    if(jnlRes.data) window.dbData.journalEntries = jnlRes.data;
+                    if(chatRes.data) window.dbData.chatMessages = chatRes.data;
+                    if(notRes.data) window.dbData.notes = notRes.data;
+                    if(usrRes.data && usrRes.data.length > 0) {
+                        if(!usrRes.data.some(u => u.username.toLowerCase() === 'noya')) {
+                            usrRes.data.push({ id: 'u_1', username: 'Noya', password: '01152550646', role: 'Admin', status: 'approved', assignedProject: '' });
+                        }
+                        window.dbData.users = usrRes.data;
+                    }
+                    if(migRes.data) window.dbData.migratedAccounts = migRes.data;
+
+                    isCloudActive = true;
+                    document.getElementById('syncStatus').innerHTML = '<i class="fa-solid fa-cloud"></i> <span>متصل سحابياً</span>';
+                } catch(err) {
+                    isCloudActive = false;
+                }
+            }
+            
+            const savedUser = localStorage.getItem('noya_current_user');
+            if(savedUser) {
+                try {
+                    window.currentUser = JSON.parse(savedUser);
+                    document.getElementById('userNameDisplay').innerText = window.currentUser.username + ' (' + window.currentUser.role + ')';
+                    document.getElementById('loginOverlay').classList.add('hidden');
+                    applyRolePermissions();
+                } catch(e) {}
+            }
+
+            if(localStorage.getItem('noya_dark_mode') === 'enabled') {
+                document.getElementById('htmlRoot').classList.add('dark');
+                const icon = document.getElementById('darkModeIcon');
+                if(icon) icon.className = 'fa-solid fa-sun';
+            }
+
+            generateNextEntryRef();
+            refreshCurrentTab();
+        }
+
+        function generateNextEntryRef() {
+            const count = window.dbData.journalEntries.length + 1;
+            const refNo = 'JE-' + String(count).padStart(4, '0');
+            const refInput = document.getElementById('entryRef');
+            if(refInput) refInput.value = refNo;
+        }
+
+        function autoGenerateAccountCode() {
+            const type = document.getElementById('accType').value;
+            let prefix = '1';
+            if(type === 'أصول') prefix = '1';
+            else if(type === 'خصوم') prefix = '2';
+            else if(type === 'حقوق ملكية') prefix = '3';
+            else if(type === 'إيرادات') prefix = '4';
+            else if(type === 'مصاريف') prefix = '5';
+            else if(type === 'تكاليف إيرادات') prefix = '6';
+
+            let maxNum = parseInt(prefix + '00');
+            window.dbData.accounts.forEach(a => {
+                if(a.code.toString().startsWith(prefix)) {
+                    let num = parseInt(a.code);
+                    if(num > maxNum) maxNum = num;
+                }
+            });
+            document.getElementById('accCode').value = (maxNum + 1).toString();
+        }
+
+        function matchesDateRangeFilter(entryDate) {
+            const monthVal = document.getElementById('globalMonthFilter') ? document.getElementById('globalMonthFilter').value : 'ALL';
+            const dateFrom = document.getElementById('globalDateFrom') ? document.getElementById('globalDateFrom').value : '';
+            const dateTo = document.getElementById('globalDateTo') ? document.getElementById('globalDateTo').value : '';
+
+            if(!entryDate) return true;
+            if(monthVal !== 'ALL') {
+                const parts = entryDate.split('-');
+                if(parts.length >= 2 && parts[1] !== monthVal) return false;
+            }
+            if(dateFrom && entryDate < dateFrom) return false;
+            if(dateTo && entryDate > dateTo) return false;
+            return true;
+        }
+
+        window.cloudOps = {
+            async addAccount(acc) {
+                if(window.currentUser && window.currentUser.role !== 'Admin') {
+                    showSuccessPopup('غير مصرح', 'عذراً، إضافة الحسابات مخصصة لمدير النظام (Admin) فقط.');
+                    return;
+                }
+                window.dbData.accounts.push(acc);
+                if(isCloudActive && supabaseClient) { try { await supabaseClient.from('noya_accounts').upsert([acc]); } catch(e){} }
+                showSuccessPopup('تم بنجاح', 'تم حفظ الحساب بنجاح.');
+            },
+            async deleteAccount(code) {
+                if(window.currentUser && window.currentUser.role !== 'Admin') {
+                    showSuccessPopup('غير مصرح', 'عذراً، الحذف مخصص لمدير النظام (Admin) فقط.');
+                    return;
+                }
+                showConfirmModal('تأكيد الحذف', 'هل أنت متأكد من رغبتك في مسح هذا الحساب؟', true, async () => {
+                    window.dbData.accounts = window.dbData.accounts.filter(a => a.code !== code);
+                    if(isCloudActive && supabaseClient) { try { await supabaseClient.from('noya_accounts').delete().eq('code', code); } catch(e){} }
+                    refreshCurrentTab();
+                    showSuccessPopup('تم الحذف', 'تم مسح الحساب بنجاح.');
+                });
+            },
+            async addItem(item) {
+                item.id = item.id || 'it_' + Date.now();
+                window.dbData.items.push(item);
+                if(isCloudActive && supabaseClient) { try { await supabaseClient.from('noya_items').upsert([item]); } catch(e){} }
+                showSuccessPopup('تم بنجاح', 'تم إضافة البند.');
+            },
+            async addPartner(partner) {
+                partner.id = partner.id || 'p_' + Date.now();
+                window.dbData.partners.push(partner);
+                if(isCloudActive && supabaseClient) {
+                    try { 
+                        await supabaseClient.from('noya_partners').upsert([partner]);
+                    } catch(e){}
+                }
+                showSuccessPopup('تم بنجاح', 'تم حفظ الشريك بنجاح.');
+            },
+            async deletePartner(id) {
+                if(window.currentUser && window.currentUser.role !== 'Admin') {
+                    showSuccessPopup('غير مصرح', 'عذراً، مسح شركاء الأعمال مخصص لمدير النظام (Admin) فقط.');
+                    return;
+                }
+                showConfirmModal('تأكيد الحذف', 'هل أنت متأكد من رغبتك في مسح هذا الشريك؟', true, async () => {
+                    window.dbData.partners = window.dbData.partners.filter(p => p.id !== id);
+                    if(isCloudActive && supabaseClient) {
+                        try { await supabaseClient.from('noya_partners').delete().eq('id', id); } catch(e){}
+                    }
+                    renderPartners();
+                    showSuccessPopup('تم الحذف', 'تم مسح الشريك بنجاح.');
+                });
+            },
+            async addProject(proj) {
+                window.dbData.projects.push(proj);
+                if(isCloudActive && supabaseClient) { try { await supabaseClient.from('noya_projects').upsert([proj]); } catch(e){} }
+                showSuccessPopup('تم بنجاح', 'تم حفظ المشروع.');
+            },
+            async saveJournalEntry(entry, docId) {
+                entry.id = docId || 'je_' + Date.now();
+                const idx = window.dbData.journalEntries.findIndex(x => x.id === entry.id);
+                if(idx !== -1) window.dbData.journalEntries[idx] = entry;
+                else window.dbData.journalEntries.push(entry);
+
+                if(isCloudActive && supabaseClient) {
+                    try { await supabaseClient.from('noya_journal_entries').upsert([entry]); } catch(e) {}
+                }
+                generateNextEntryRef();
+                showSuccessPopup('تم حفظ القيد بنجاح', 'تم حفظ القيد المحاسبي بنجاح.');
+            },
+            async deleteJournalEntry(id) {
+                if(window.currentUser && window.currentUser.role !== 'Admin') {
+                    showSuccessPopup('غير مصرح', 'عذراً، مسح القيود مخصص لمدير النظام (Admin) فقط.');
+                    return;
+                }
+                showConfirmModal('تأكيد الحذف', 'هل أنت متأكد من رغبتك في مسح هذا القيد؟', true, async () => {
+                    window.dbData.journalEntries = window.dbData.journalEntries.filter(x => x.id !== id);
+                    if(isCloudActive && supabaseClient) { try { await supabaseClient.from('noya_journal_entries').delete().eq('id', id); } catch(e){} }
+                    refreshCurrentTab();
+                    showSuccessPopup('تم الحذف', 'تم مسح القيد بنجاح.');
+                });
+            },
+            async migrateAccount(migObj) {
+                if(window.currentUser && window.currentUser.role !== 'Admin') {
+                    showSuccessPopup('غير مصرح', 'عذراً، ترحيل الحسابات مخصص لمدير النظام (Admin) فقط.');
+                    return;
+                }
+                if(window.dbData.migratedAccounts.some(m => m.accountCode === migObj.accountCode)) {
+                    showSuccessPopup('تنبيه', 'هذا الحساب مُرحّل مسبقاً!');
+                    return;
+                }
+                window.dbData.migratedAccounts.push(migObj);
+                if(isCloudActive && supabaseClient) {
+                    try { await supabaseClient.from('noya_migrated_accounts').upsert([migObj]); } catch(e){}
+                }
+                refreshCurrentTab();
+                showSuccessPopup('تم الترحيل', 'تم ترحيل الحساب بنجاح لعرضه في ميزان المراجعة.');
+            },
+            async deleteMigratedAccount(id) {
+                if(window.currentUser && window.currentUser.role !== 'Admin') {
+                    showSuccessPopup('غير مصرح', 'عذراً، الحذف مخصص لمدير النظام (Admin) فقط.');
+                    return;
+                }
+                showConfirmModal('تأكيد الحذف', 'هل أنت متأكد من رغبتك في إلغاء ترحيل هذا الحساب؟', true, async () => {
+                    window.dbData.migratedAccounts = window.dbData.migratedAccounts.filter(x => x.id !== id);
+                    if(isCloudActive && supabaseClient) {
+                        try { await supabaseClient.from('noya_migrated_accounts').delete().eq('id', id); } catch(e){}
+                    }
+                    refreshCurrentTab();
+                    showSuccessPopup('تم الحذف', 'تم إلغاء ترحيل الحساب بنجاح.');
+                });
+            },
+            async updateUserRole(userId, newRole) {
+                const user = window.dbData.users.find(x => x.id === userId);
+                if(user) {
+                    user.role = newRole;
+                    if(isCloudActive && supabaseClient) { try { await supabaseClient.from('noya_users').update({ role: newRole }).eq('id', userId); } catch(e){} }
+                    renderUsersTable();
+                    showSuccessPopup('تم التحديث', 'تم تحديث الصلاحية بنجاح.');
+                }
+            },
+            async updateUserProject(userId, projName) {
+                const user = window.dbData.users.find(x => x.id === userId);
+                if(user) {
+                    user.assignedProject = projName;
+                    if(isCloudActive && supabaseClient) { try { await supabaseClient.from('noya_users').update({ assignedProject: projName }).eq('id', userId); } catch(e){} }
+                    renderUsersTable();
+                    showSuccessPopup('تم التحديث', 'تم تخصيص المشروع للعميل بنجاح.');
+                }
+            },
+            async updateUserStatus(userId, status) {
+                const user = window.dbData.users.find(x => x.id === userId);
+                if(user) {
+                    user.status = status;
+                    if(isCloudActive && supabaseClient) { try { await supabaseClient.from('noya_users').update({ status: status }).eq('id', userId); } catch(e){} }
+                    renderUsersTable();
+                    showSuccessPopup('تم التحديث', 'تم اعتماد الموافقة بنجاح.');
+                }
+            },
+            async deleteUser(id) {
+                showConfirmModal('تأكيد الحذف', 'هل أنت متأكد من رغبتك في مسح هذا المستخدم؟', true, async () => {
+                    window.dbData.users = window.dbData.users.filter(x => x.id !== id);
+                    if(isCloudActive && supabaseClient) { try { await supabaseClient.from('noya_users').delete().eq('id', id); } catch(e){} }
+                    renderUsersTable();
+                    showSuccessPopup('تم الحذف', 'تم مسح المستخدم بنجاح.');
+                });
+            }
+        };
+
+        function formatMoney(amount) {
+            return Number(amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function toggleAuthMode(mode) {
+            document.getElementById('loginFormElement').classList.add('hidden');
+            document.getElementById('signupFormElement').classList.add('hidden');
+            document.getElementById('changepassFormElement').classList.add('hidden');
+
+            if(mode === 'signup') document.getElementById('signupFormElement').classList.remove('hidden');
+            else if(mode === 'changepass') document.getElementById('changepassFormElement').classList.remove('hidden');
+            else document.getElementById('loginFormElement').classList.remove('hidden');
+        }
+
+        function checkAdminSecretReq() {
+            const role = document.getElementById('signupRole').value;
+            const box = document.getElementById('adminSecretBox');
+            if(role === 'Admin') box.classList.remove('hidden');
+            else box.classList.add('hidden');
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const u = document.getElementById('loginUser').value.trim().toLowerCase();
+            const p = document.getElementById('loginPass').value.trim();
+            
+            if(u === 'noya' && p === '01152550646') {
+                window.currentUser = { id: 'u_1', username: 'Noya', role: 'Admin', status: 'approved' };
+                localStorage.setItem('noya_current_user', JSON.stringify(window.currentUser));
+                document.getElementById('userNameDisplay').innerText = 'Noya (Admin)';
+                document.getElementById('loginOverlay').classList.add('hidden');
+                applyRolePermissions();
+                return;
+            }
+
+            let found = window.dbData.users.find(x => x.username.trim().toLowerCase() === u && x.password === p);
+            if(found) {
+                if(found.status !== 'approved' && found.role !== 'Admin') {
+                    showSuccessPopup('قيد المراجعة', 'حسابك بانتظار موافقة مدير النظام لتفعيل الدخول.');
+                    return;
+                }
+                window.currentUser = found;
+                localStorage.setItem('noya_current_user', JSON.stringify(found));
+                document.getElementById('userNameDisplay').innerText = found.username + ' (' + found.role + ')';
+                document.getElementById('loginOverlay').classList.add('hidden');
+                applyRolePermissions();
+            } else {
+                showSuccessPopup('خطأ', 'اسم المستخدم أو كلمة المرور غير صحيحة!');
+            }
+        }
+
+        async function handleSignup(e) {
+            e.preventDefault();
+            const u = document.getElementById('signupUser').value.trim();
+            const p = document.getElementById('signupPass').value.trim();
+            const role = document.getElementById('signupRole').value;
+
+            if(role === 'Admin') {
+                if(document.getElementById('adminSecretUser').value.trim().toLowerCase() !== 'noya' || document.getElementById('adminSecretPass').value.trim() !== '01152550646') {
+                    showSuccessPopup('خطأ', 'بيانات المصادقة الرئيسية لمدير النظام غير صحيحة.');
+                    return;
+                }
+            }
+
+            const newUser = { id: 'u_' + Date.now(), username: u, password: p, role, status: role === 'Admin' ? 'approved' : 'pending', assignedProject: '' };
+            window.dbData.users.push(newUser);
+            if(isCloudActive && supabaseClient) { try { await supabaseClient.from('noya_users').upsert([newUser]); } catch(e){} }
+            toggleAuthMode('login');
+            showSuccessPopup('تم بنجاح', role === 'Admin' ? 'تم إنشاء حساب المدير بنجاح.' : 'تم إرسال طلب التسجيل بانتظار الموافقة.');
+        }
+
+        async function handleChangePassword(e) {
+            e.preventDefault();
+            const u = document.getElementById('cpUser').value.trim().toLowerCase();
+            const oldP = document.getElementById('cpOldPass').value.trim();
+            const newP1 = document.getElementById('cpNewPass1').value.trim();
+            const newP2 = document.getElementById('cpNewPass2').value.trim();
+
+            if(newP1 !== newP2) { showSuccessPopup('خطأ', 'كلمة المرور الجديدة غير متطابقة!'); return; }
+            let user = window.dbData.users.find(x => x.username.trim().toLowerCase() === u && x.password === oldP);
+            if(user) {
+                user.password = newP1;
+                if(isCloudActive && supabaseClient) { try { await supabaseClient.from('noya_users').update({ password: newP1 }).ilike('username', u); } catch(e){} }
+                showSuccessPopup('تم بنجاح', 'تم تغيير كلمة المرور بنجاح.');
+                toggleAuthMode('login');
+            } else {
+                showSuccessPopup('خطأ', 'بيانات الحساب غير صحيحة.');
+            }
+        }
+
+        async function logout() {
+            localStorage.removeItem('noya_current_user');
+            window.location.reload();
+        }
+
+        function applyRolePermissions() {
+            const role = window.currentUser.role;
+            const actionCols = document.querySelectorAll('.action-col');
+            const projectsTab = document.getElementById('projectsTabBtn');
+            const coaTab = document.getElementById('coaTabBtn');
+            const dbTab = document.getElementById('dbTabBtn');
+            const usersTab = document.getElementById('usersTabBtn');
+            const floatingWidgets = document.getElementById('floatingWidgetsContainer');
+            const accountFormCard = document.getElementById('accountFormCard');
+            const migrationSectionContainer = document.getElementById('migrationSectionContainer');
+            const importCoaLabel = document.getElementById('importCoaLabel');
+
+            if(role === 'Client') {
+                if(floatingWidgets) floatingWidgets.classList.add('hidden');
+                document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.add('hidden'));
+                document.querySelector('[data-target="statements"]').classList.remove('hidden');
+                switchTab('statements');
+                return;
+            } else {
+                if(floatingWidgets) floatingWidgets.classList.remove('hidden');
+            }
+
+            if(dbTab) {
+                if(role === 'Admin' || role === 'Accountant') dbTab.classList.remove('hidden');
+                else dbTab.classList.add('hidden');
+            }
+
+            if(usersTab) {
+                if(role === 'Admin') usersTab.classList.remove('hidden');
+                else usersTab.classList.add('hidden');
+            }
+
+            if(role === 'Admin') {
+                if(importCoaLabel) importCoaLabel.classList.remove('hidden');
+            } else {
+                if(importCoaLabel) importCoaLabel.classList.add('hidden');
+            }
+
+            if(role === 'Accountant') {
+                if(accountFormCard) accountFormCard.classList.add('hidden');
+                if(migrationSectionContainer) migrationSectionContainer.classList.add('hidden');
+                actionCols.forEach(el => el.classList.add('hidden'));
+            } else if(role === 'Viewer') {
+                if(projectsTab) projectsTab.classList.add('hidden');
+                if(coaTab) coaTab.classList.add('hidden');
+                if(accountFormCard) accountFormCard.classList.add('hidden');
+                if(migrationSectionContainer) migrationSectionContainer.classList.add('hidden');
+                document.getElementById('itemManagementCard')?.classList.add('hidden');
+                document.getElementById('journalFormCard')?.classList.add('hidden');
+                document.getElementById('partnerFormCard')?.classList.add('hidden');
+                document.getElementById('projectFormCard')?.classList.add('hidden');
+                actionCols.forEach(el => el.classList.add('hidden'));
+            } else if(role === 'Admin') {
+                if(projectsTab) projectsTab.classList.remove('hidden');
+                if(coaTab) coaTab.classList.remove('hidden');
+                if(accountFormCard) accountFormCard.classList.remove('hidden');
+                if(migrationSectionContainer) migrationSectionContainer.classList.remove('hidden');
+                actionCols.forEach(el => el.classList.remove('hidden'));
+            }
+        }
+
+        window.onload = function() {
+            document.getElementById('entryDate').value = new Date().toISOString().split('T')[0];
+            addJournalRow(); addJournalRow();
+            initHybridSync();
+            autoGenerateAccountCode();
+            
+            // Start clock interval explicitly on window load
+            setInterval(() => {
+                const now = new Date();
+                const clockEl = document.getElementById('liveDateTime');
+                if(clockEl) clockEl.innerHTML = `<i class="fa-regular fa-clock"></i> <span>${now.toLocaleDateString()} ${now.toLocaleTimeString()}</span>`;
+            }, 1000);
+        };
+    </script>
+
+    <!-- Optimized UI Logic & Performance Script -->
+    <script>
+        let revChart = null, bankChart = null, lossDistChart = null;
+        let coaCollapsedState = {}; // Store collapse state of categories
+
+        function switchTab(tabId) {
+            if(window.currentUser && window.currentUser.role === 'Client' && tabId !== 'statements') return;
+            if(window.currentUser && window.currentUser.role !== 'Admin' && tabId === 'users') return;
+            if(window.currentUser && window.currentUser.role === 'Viewer' && (tabId === 'database')) return;
+
+            activeTabId = tabId;
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-[#714B67]', 'text-white', 'shadow-sm');
+                btn.classList.add('hover:bg-slate-800', 'hover:text-white');
+            });
+            const targetEl = document.getElementById(tabId);
+            if(targetEl) targetEl.classList.remove('hidden');
+            const activeBtn = document.querySelector(`[data-target="${tabId}"]`);
+            if(activeBtn) {
+                activeBtn.classList.add('bg-[#714B67]', 'text-white', 'shadow-sm');
+                activeBtn.classList.remove('hover:bg-slate-800', 'hover:text-white');
+            }
+
+            const globalFilter = document.getElementById('globalFilterCard');
+            if(tabId === 'coa' || tabId === 'users' || tabId === 'database') {
+                globalFilter.classList.add('hidden');
+            } else {
+                globalFilter.classList.remove('hidden');
+            }
+
+            renderActiveTabData();
+        }
+
+        function refreshCurrentTab() {
+            renderActiveTabData();
+        }
+
+        function renderActiveTabData() {
+            if(activeTabId === 'dashboard') {
+                renderDashboard();
+            } else if(activeTabId === 'journal') {
+                renderJournalTable();
+            } else if(activeTabId === 'coa') {
+                renderCOA();
+                renderMigratedAccountsSection();
+            } else if(activeTabId === 'ledger') {
+                initLedgerAccountSelect();
+                renderLedger();
+            } else if(activeTabId === 'trial') {
+                renderTrialBalance();
+            } else if(activeTabId === 'income') {
+                renderIncomeStatement();
+            } else if(activeTabId === 'balance') {
+                renderBalanceSheet();
+            } else if(activeTabId === 'partners') {
+                renderPartners();
+            } else if(activeTabId === 'statements') {
+                renderStatementSelect();
+                renderStatement();
+            } else if(activeTabId === 'projects') {
+                renderProjects();
+            } else if(activeTabId === 'reports') {
+                renderReports();
+            } else if(activeTabId === 'custody') {
+                renderCustodyReport();
+            } else if(activeTabId === 'users') {
+                renderUsersTable();
+            } else if(activeTabId === 'database') {
+                renderDatabaseSummary();
+            }
+            renderQuickNotes();
+        }
+
+        function renderUsersTable() {
+            const tbody = document.getElementById('usersTableBody');
+            if(!tbody) return;
+            tbody.innerHTML = '';
+            window.dbData.users.forEach(u => {
+                let projOptions = '<option value="">-- اختر المشروع للعميل --</option>';
+                window.dbData.projects.forEach(p => {
+                    projOptions += `<option value="${p.name}" ${u.assignedProject === p.name ? 'selected' : ''}>${p.name}</option>`;
+                });
+
+                let statusBadge = u.status === 'approved' 
+                    ? `<span class="px-2 py-1 bg-emerald-100 text-emerald-700 rounded text-xs font-bold">مفعل</span>`
+                    : `<button onclick="window.cloudOps.updateUserStatus('${u.id}', 'approved')" class="bg-amber-600 hover:bg-amber-700 text-white px-2.5 py-1 rounded text-xs font-bold">الموافقة على الحساب</button>`;
+
+                tbody.innerHTML += `
+                    <tr class="border-b dark:border-slate-700">
+                        <td class="p-3 font-bold">${u.username}</td>
+                        <td class="p-3">
+                            <select onchange="window.cloudOps.updateUserRole('${u.id}', this.value)" class="px-2 py-1 border rounded-lg text-xs bg-slate-50 dark:bg-slate-700 dark:text-white font-bold">
+                                <option value="Admin" ${u.role === 'Admin' ? 'selected' : ''}>مدير النظام</option>
+                                <option value="Accountant" ${u.role === 'Accountant' ? 'selected' : ''}>محاسب</option>
+                                <option value="Viewer" ${u.role === 'Viewer' ? 'selected' : ''}>مستعرض</option>
+                                <option value="Client" ${u.role === 'Client' ? 'selected' : ''}>عميل</option>
+                            </select>
+                        </td>
+                        <td class="p-3">
+                            ${u.role === 'Client' ? `<select onchange="window.cloudOps.updateUserProject('${u.id}', this.value)" class="px-2 py-1 border rounded-lg text-xs bg-slate-50 dark:bg-slate-700 dark:text-white">${projOptions}</select>` : '<span class="text-slate-400 text-xs">N/A</span>'}
+                        </td>
+                        <td class="p-3">${statusBadge}</td>
+                        <td class="p-3 text-center">
+                            <button onclick="window.cloudOps.deleteUser('${u.id}')" class="text-rose-600 text-xs font-bold"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function renderDatabaseSummary() {
+            const tbody = document.getElementById('dbSummaryTbody');
+            if(!tbody) return;
+            tbody.innerHTML = `
+                <tr><td class="p-3 font-bold">Accounts</td><td class="p-3">${window.dbData.accounts.length}</td><td class="p-3 text-emerald-600">Active</td></tr>
+                <tr><td class="p-3 font-bold">Migrated Accounts</td><td class="p-3">${window.dbData.migratedAccounts.length}</td><td class="p-3 text-emerald-600">Active</td></tr>
+                <tr><td class="p-3 font-bold">Journal Entries</td><td class="p-3">${window.dbData.journalEntries.length}</td><td class="p-3 text-emerald-600">Active</td></tr>
+                <tr><td class="p-3 font-bold">Users</td><td class="p-3">${window.dbData.users.length}</td><td class="p-3 text-emerald-600">Active</td></tr>
+            `;
+        }
+
+        function exportDatabaseJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(window.dbData, null, 2));
+            const a = document.createElement('a');
+            a.href = dataStr; a.download = "noya_backup.json";
+            document.body.appendChild(a); a.click(); a.remove();
+        }
+
+        async function importDatabaseJSON(event) {
+            const file = event.target.files[0];
+            if(!file) return;
+            showConfirmModal('تأكيد الاستعادة', 'هل أنت متأكد من رغبتك في استعادة البيانات؟', false, async () => {
+                const reader = new FileReader();
+                reader.readAsText(file, "UTF-8");
+                reader.onload = async function(e) {
+                    try {
+                        const parsed = JSON.parse(e.target.result);
+                        if(parsed && parsed.accounts) {
+                            window.dbData = parsed;
+                            if(isCloudActive && supabaseClient) {
+                                try {
+                                    if(parsed.accounts) await supabaseClient.from('noya_accounts').upsert(parsed.accounts);
+                                    if(parsed.migratedAccounts) await supabaseClient.from('noya_migrated_accounts').upsert(parsed.migratedAccounts);
+                                    if(parsed.journalEntries) await supabaseClient.from('noya_journal_entries').upsert(parsed.journalEntries);
+                                    if(parsed.users) await supabaseClient.from('noya_users').upsert(parsed.users);
+                                    if(parsed.notes) await supabaseClient.from('noya_notes').upsert(parsed.notes);
+                                    if(parsed.projects) await supabaseClient.from('noya_projects').upsert(parsed.projects);
+                                    if(parsed.partners) await supabaseClient.from('noya_partners').upsert(parsed.partners);
+                                } catch(err){}
+                            }
+                            showSuccessPopup('تم بنجاح', 'تمت استعادة البيانات بنجاح.');
+                            renderActiveTabData();
+                        }
+                    } catch(err) { showSuccessPopup('خطأ', 'ملف النسخة الاحتياطية غير صالح.'); }
+                }
+            });
+        }
+
+        function exportCOAToExcel() {
+            XLSX.writeFile(XLSX.utils.table_to_book(document.getElementById('coaTable')), 'chart_of_accounts.xlsx');
+        }
+
+        async function importCOAFromExcel(event) {
+            if(window.currentUser && window.currentUser.role !== 'Admin') {
+                showSuccessPopup('غير مصرح', 'استيراد شجرة الحسابات مخصص لمدير النظام (Admin) فقط.');
+                return;
+            }
+            const file = event.target.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+                    
+                    let newAccs = [];
+                    for(let i = 1; i < rows.length; i++) {
+                        let r = rows[i];
+                        if(r && r[0] && r[1]) {
+                            newAccs.push({ code: String(r[0]), name: String(r[1]), type: String(r[2] || 'أصول') });
+                        }
+                    }
+                    if(newAccs.length > 0) {
+                        window.dbData.accounts = newAccs;
+                        if(isCloudActive && supabaseClient) {
+                            try { await supabaseClient.from('noya_accounts').upsert(newAccs); } catch(err){}
+                        }
+                        showSuccessPopup('تم بنجاح', 'تم استيراد شجرة الحسابات بنجاح.');
+                        renderCOA();
+                    }
+                } catch(err) {
+                    showSuccessPopup('خطأ', 'فشل قراءة ملف الإكسيل.');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        /* FULLY DYNAMIC DASHBOARD LINKED TO JOURNAL ENTRIES & PROJECTS */
+        function renderDashboard() {
+            let totalRev = 0, totalCostRev = 0, totalSuppliers = 0, totalExp = 0;
+            
+            window.dbData.journalEntries.forEach(e => {
+                if(matchesDateRangeFilter(e.date)) {
+                    e.rows.forEach(r => {
+                        const acc = window.dbData.accounts.find(a => a.code === r.accountCode);
+                        if(acc) {
+                            if(acc.type === 'إيرادات') totalRev += (r.credit - r.debit);
+                            if(acc.type === 'تكاليف إيرادات') totalCostRev += (r.debit - r.credit);
+                            if(acc.type === 'مصاريف') totalExp += (r.debit - r.credit);
+                        }
+                        if(r.partnerName) {
+                            const partner = window.dbData.partners.find(p => p.name === r.partnerName);
+                            if(partner && partner.type === 'مورد') totalSuppliers += r.debit;
+                        }
+                    });
+                }
+            });
+
+            document.getElementById('dashTotalRev').innerText = formatMoney(totalRev);
+            document.getElementById('dashTotalCostRev').innerText = formatMoney(totalCostRev);
+            document.getElementById('dashTotalSuppliers').innerText = formatMoney(totalSuppliers);
+            document.getElementById('dashTotalExp').innerText = formatMoney(totalExp);
+
+            let netResult = totalRev - totalCostRev - totalExp - totalSuppliers;
+            const netLossEl = document.getElementById('dashNetLossTotal');
+            if(netLossEl) {
+                netLossEl.innerText = formatMoney(netResult) + ' EGP';
+                netLossEl.className = netResult >= 0 ? 'font-black text-lg text-emerald-600' : 'font-black text-lg text-rose-600';
+            }
+
+            // Render Bar Chart with actual dynamic sums
+            const ctx1 = document.getElementById('revExpChart');
+            if(ctx1) {
+                if(revChart) revChart.destroy();
+                revChart = new Chart(ctx1.getContext('2d'), {
+                    type: 'bar',
+                    data: {
+                        labels: ['الإيرادات', 'تكاليف الإيرادات', 'مستخلصات الموردين', 'المصروفات التشغيلية'],
+                        datasets: [
+                            { label: 'القيمة المالية (EGP)', data: [totalRev, totalCostRev, totalSuppliers, totalExp], backgroundColor: ['#2563eb', '#d97706', '#f43f5e', '#714B67'], borderRadius: 6 }
+                        ]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+            }
+
+            // Render Loss Distribution Doughnut Chart
+            const ctxLoss = document.getElementById('lossDistChart');
+            if(ctxLoss) {
+                if(lossDistChart) lossDistChart.destroy();
+                lossDistChart = new Chart(ctxLoss.getContext('2d'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['إيرادات', 'تكاليف', 'موردين', 'مصاريف'],
+                        datasets: [{ data: [totalRev || 1, totalCostRev || 1, totalSuppliers || 1, totalExp || 1], backgroundColor: ['#2563eb', '#714B67', '#f43f5e', '#fbbf24'] }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } } }
+                });
+            }
+
+            // Render Dynamic Projects Loss / Profit Table
+            const projLossContainer = document.getElementById('dashProjectsLossContainer');
+            if(projLossContainer) {
+                projLossContainer.innerHTML = '';
+                if(window.dbData.projects.length === 0) {
+                    projLossContainer.innerHTML = '<p class="text-slate-400 text-center py-2">لا توجد مشاريع مسجلة</p>';
+                } else {
+                    window.dbData.projects.forEach(p => {
+                        let pRev = 0, pExp = 0;
+                        window.dbData.journalEntries.forEach(e => {
+                            e.rows.forEach(r => {
+                                if(r.costCenter === p.name) {
+                                    const acc = window.dbData.accounts.find(a => a.code === r.accountCode);
+                                    if(acc && acc.type === 'إيرادات') pRev += r.credit;
+                                    if(acc && (acc.type === 'مصاريف' || acc.type === 'تكاليف إيرادات')) pExp += r.debit;
+                                }
+                            });
+                        });
+                        let pProfit = pRev - pExp;
+                        projLossContainer.innerHTML += `
+                            <div class="flex justify-between border-b pb-2 items-center">
+                                <span class="font-bold">${p.name}</span>
+                                <span class="${pProfit >= 0 ? 'text-emerald-600 font-bold' : 'text-rose-600 font-bold'}">${formatMoney(pProfit)} EGP</span>
+                            </div>
+                        `;
+                    });
+                }
+            }
+
+            // Render Dynamic Alerts Container
+            const alertsContainer = document.getElementById('dashAlertsContainer');
+            if(alertsContainer) {
+                alertsContainer.innerHTML = '';
+                let alertsList = [
+                    { title: 'إجمالي القيود المسجلة', desc: 'عدد القيود الحالية في النظام: ' + window.dbData.journalEntries.length, type: 'info' },
+                    { title: 'حالة الربحية العامة', desc: netResult >= 0 ? 'الوضع المالي ربحي' : 'تنبيه: يوجد عجز أو خسائر بالنشاط', type: netResult >= 0 ? 'success' : 'warning' },
+                    { title: 'متابعة شركاء الأعمال', desc: 'إجمالي عدد شركاء الأعمال المسجلين: ' + window.dbData.partners.length, type: 'info' }
+                ];
+                alertsList.forEach(al => {
+                    let bg = al.type === 'warning' ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 text-rose-700 dark:text-rose-300' : 'bg-blue-50 dark:bg-blue-950/40 border-blue-200 text-blue-700 dark:text-blue-300';
+                    alertsContainer.innerHTML += `
+                        <div class="p-2.5 border rounded-xl space-y-1 ${bg}">
+                            <div class="font-bold"><i class="fa-solid fa-circle-info"></i> ${al.title}</div>
+                            <p class="text-[11px] text-slate-600 dark:text-slate-400">${al.desc}</p>
+                        </div>
+                    `;
+                });
+            }
+
+            renderBankDashboardChart();
+            renderUnifiedPartnersSummary();
+        }
+
+        function renderBankDashboardChart() {
+            const select = document.getElementById('bankSearchSelect');
+            if(select && select.options.length <= 1) {
+                window.dbData.accounts.filter(a => a.type === 'أصول' && (a.name.includes('بنك') || a.name.includes('صندوق') || a.name.includes('Bank'))).forEach(b => {
+                    select.innerHTML += `<option value="${b.code}">${b.name}</option>`;
+                });
+            }
+            let bankLabels = [], bankData = [];
+            window.dbData.accounts.filter(a => a.type === 'أصول' && (a.name.includes('بنك') || a.name.includes('صندوق') || a.name.includes('Bank'))).forEach(b => {
+                let mig = window.dbData.migratedAccounts.find(m => m.accountCode === b.code);
+                let bal = mig ? (mig.openingType === 'debit' ? (mig.openingBal || 0) : -(mig.openingBal || 0)) : 0;
+                window.dbData.journalEntries.forEach(e => {
+                    if(matchesDateRangeFilter(e.date)) {
+                        e.rows.forEach(r => { if(r.accountCode === b.code) bal += (r.debit - r.credit); });
+                    }
+                });
+                bankLabels.push(b.name);
+                bankData.push(bal);
+            });
+            const ctx2 = document.getElementById('bankChart');
+            if(ctx2) {
+                if(bankChart) bankChart.destroy();
+                bankChart = new Chart(ctx2.getContext('2d'), {
+                    type: 'doughnut',
+                    data: { labels: bankLabels.length ? bankLabels : ['Cash & Banks'], datasets: [{ data: bankData.length ? bankData : [1], backgroundColor: ['#714B67', '#3b82f6', '#10b981'] }] },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+            }
+        }
+
+        function renderUnifiedPartnersSummary() {
+            const tbody = document.getElementById('dashUnifiedPartnersBody');
+            const tfoot = document.getElementById('dashUnifiedPartnersFooter');
+            const searchInput = document.getElementById('dashPartnerSearchInput');
+            const searchVal = searchInput ? searchInput.value.toLowerCase() : '';
+            if(!tbody) return;
+            tbody.innerHTML = '';
+            let grandTotalPaid = 0;
+
+            let partnerNamesMap = {};
+            window.dbData.partners.forEach(p => { partnerNamesMap[p.name] = p.type; });
+            window.dbData.journalEntries.forEach(e => {
+                if(matchesDateRangeFilter(e.date)) {
+                    e.rows.forEach(r => {
+                        if(r.partnerName && !partnerNamesMap[r.partnerName]) {
+                            partnerNamesMap[r.partnerName] = 'مورد / مقاول';
+                        }
+                    });
+                }
+            });
+
+            let filteredNames = Object.keys(partnerNamesMap).filter(name => !searchVal || name.toLowerCase().includes(searchVal));
+
+            if(filteredNames.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-slate-400">لا توجد بيانات مطابقة للبحث</td></tr>`;
+                if(tfoot) tfoot.innerHTML = `<tr><td colspan="2">إجمالي المدفوعات</td><td colspan="2" class="text-emerald-600">0.00 EGP</td></tr>`;
+                return;
+            }
+
+            filteredNames.forEach(pName => {
+                let pType = partnerNamesMap[pName];
+                let paid = 0;
+                window.dbData.journalEntries.forEach(e => {
+                    if(matchesDateRangeFilter(e.date)) {
+                        e.rows.forEach(r => { 
+                            if(r.partnerName === pName) { paid += r.debit; } 
+                        });
+                    }
+                });
+                grandTotalPaid += paid;
+                tbody.innerHTML += `
+                    <tr class="border-b dark:border-slate-700">
+                        <td class="p-2.5 font-bold">${pName}</td>
+                        <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-purple-50 text-purple-700 text-xs font-bold">${pType}</span></td>
+                        <td class="p-2.5 text-emerald-600">${formatMoney(paid)} EGP</td>
+                        <td class="p-2.5 font-bold">0.00 EGP</td>
+                    </tr>
+                `;
+            });
+
+            if(tfoot) tfoot.innerHTML = `<tr><td colspan="2" class="p-2.5">إجمالي المدفوعات</td><td class="text-emerald-600">${formatMoney(grandTotalPaid)} EGP</td><td>0.00 EGP</td></tr>`;
+        }
+
+        async function addCustomItem(e) {
+            e.preventDefault();
+            await window.cloudOps.addItem({ name: document.getElementById('newItemName').value, category: document.getElementById('newItemCat').value });
+            e.target.reset();
+            renderActiveTabData();
+        }
+
+        /* AUTOCOMPLETE ACCOUNT INPUT & PARTNERS SELECT FOR JOURNAL ROWS */
+        function addJournalRow(accCode = '', partnerName = '', itemName = '', debit = '', credit = '', costCenter = '', img = '') {
+            const container = document.getElementById('journalRowsContainer');
+            if(!container) return;
+
+            let itemOptionsHTML = '<option value="">اختر البند...</option>';
+            window.dbData.items.forEach(i => { itemOptionsHTML += `<option value="${i.name}" ${i.name === itemName ? 'selected' : ''}>${i.name}</option>`; });
+            
+            let projOptionsHTML = '<option value="">بدون مركز تكلفة</option>';
+            window.dbData.projects.forEach(p => { projOptionsHTML += `<option value="${p.name}" ${p.name === costCenter ? 'selected' : ''}>${p.name}</option>`; });
+
+            let partnerOptionsHTML = '<option value="">اختر الشريك...</option>';
+            window.dbData.partners.forEach(pt => { partnerOptionsHTML += `<option value="${pt.name}" ${pt.name === partnerName ? 'selected' : ''}>${pt.name} (${pt.type})</option>`; });
+
+            let initialAccName = '';
+            if(accCode) {
+                const foundA = window.dbData.accounts.find(a => a.code === accCode);
+                if(foundA) initialAccName = foundA.code + ' - ' + foundA.name;
+            }
+
+            const tr = document.createElement('tr');
+            tr.className = 'border-b dark:border-slate-700 journal-row';
+            tr.innerHTML = `
+                <td class="p-1.5 relative">
+                    <input type="text" placeholder="اكتب للبحث عن الحساب..." value="${initialAccName}" class="w-full px-2 py-1 border rounded text-xs bg-slate-50 dark:bg-slate-700 dark:text-white row-acc-search" oninput="onAccountSearchInput(this)">
+                    <input type="hidden" class="row-account-code" value="${accCode}">
+                    <div class="absolute z-30 bg-white dark:bg-slate-800 border rounded-lg shadow-lg max-h-40 overflow-y-auto w-full hidden row-acc-dropdown"></div>
+                </td>
+                <td class="p-1.5"><select class="w-full px-1.5 py-1 border rounded text-xs bg-slate-50 dark:bg-slate-700 dark:text-white row-partner">${partnerOptionsHTML}</select></td>
+                <td class="p-1.5"><select class="w-full px-1.5 py-1 border rounded text-xs bg-slate-50 dark:bg-slate-700 dark:text-white row-item">${itemOptionsHTML}</select></td>
+                <td class="p-1.5"><input type="number" step="0.01" value="${debit || ''}" placeholder="0.00" class="w-full px-1.5 py-1 border rounded text-xs bg-slate-50 dark:bg-slate-700 dark:text-white row-debit" oninput="calcJournal()"></td>
+                <td class="p-1.5"><input type="number" step="0.01" value="${credit || ''}" placeholder="0.00" class="w-full px-1.5 py-1 border rounded text-xs bg-slate-50 dark:bg-slate-700 dark:text-white row-credit" oninput="calcJournal()"></td>
+                <td class="p-1.5"><select class="w-full px-1.5 py-1 border rounded text-xs bg-slate-50 dark:bg-slate-700 dark:text-white row-cost">${projOptionsHTML}</select></td>
+                <td class="p-1.5">
+                    <input type="file" accept="image/*" class="text-[10px] w-24 row-file" onchange="handleFileRow(this)">
+                    <input type="hidden" class="row-img-base64" value="${img || ''}">
+                    ${img ? '<span class="text-emerald-600 text-[10px]"><i class="fa-solid fa-check"></i> مرفق</span>' : ''}
+                </td>
+                <td class="p-1.5 text-center"><button type="button" onclick="this.closest('tr').remove(); calcJournal();" class="text-rose-600"><i class="fa-solid fa-trash"></i></button></td>
+            `;
+            container.appendChild(tr);
+            calcJournal();
+        }
+
+        function onAccountSearchInput(input) {
+            const query = input.value.trim().toLowerCase();
+            const td = input.closest('td');
+            const dropdown = td.querySelector('.row-acc-dropdown');
+            const codeInput = td.querySelector('.row-account-code');
+            
+            codeInput.value = '';
+            if(!query) {
+                dropdown.classList.add('hidden');
+                return;
+            }
+
+            const matches = window.dbData.accounts.filter(a => a.code.toLowerCase().includes(query) || a.name.toLowerCase().includes(query));
+            if(matches.length === 0) {
+                dropdown.innerHTML = `<div class="p-2 text-xs text-slate-400">لا توجد نتائج مطابقة</div>`;
+                dropdown.classList.remove('hidden');
+                return;
+            }
+
+            dropdown.innerHTML = '';
+            matches.forEach(m => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'p-2 text-xs hover:bg-purple-50 dark:hover:bg-slate-700 cursor-pointer border-b dark:border-slate-700';
+                itemDiv.innerText = m.code + ' - ' + m.name;
+                itemDiv.onclick = function() {
+                    input.value = m.code + ' - ' + m.name;
+                    codeInput.value = m.code;
+                    dropdown.classList.add('hidden');
+                };
+                dropdown.appendChild(itemDiv);
+            });
+            dropdown.classList.remove('hidden');
+        }
+
+        function handleFileRow(input) {
+            const file = input.files[0];
+            if(file) {
+                const reader = new FileReader();
+                reader.onload = function(e) { 
+                    input.closest('td').querySelector('.row-img-base64').value = e.target.result;
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function calcJournal() {
+            let d = 0, c = 0;
+            document.querySelectorAll('.journal-row').forEach(tr => {
+                d += parseFloat(tr.querySelector('.row-debit').value) || 0;
+                c += parseFloat(tr.querySelector('.row-credit').value) || 0;
+            });
+            const diff = Math.abs(d - c);
+            const status = document.getElementById('journalBalanceStatus');
+            if(diff < 0.01 && d > 0) status.innerHTML = `<span class="text-emerald-600"><i class="fa-solid fa-check"></i> متزن</span>`;
+            else status.innerHTML = `<span class="text-rose-600">الفرق: ${formatMoney(diff)}</span>`;
+        }
+
+        async function saveJournalEntry(e) {
+            e.preventDefault();
+            let dTot = 0, cTot = 0, rows = [];
+            let isValid = true;
+            document.querySelectorAll('.journal-row').forEach(tr => {
+                const accountCode = tr.querySelector('.row-account-code').value;
+                const partnerName = tr.querySelector('.row-partner').value;
+                const itemName = tr.querySelector('.row-item').value;
+                const debit = parseFloat(tr.querySelector('.row-debit').value) || 0;
+                const credit = parseFloat(tr.querySelector('.row-credit').value) || 0;
+                const costCenter = tr.querySelector('.row-cost').value;
+                const image = tr.querySelector('.row-img-base64').value;
+                if(!accountCode) { isValid = false; }
+                if(accountCode && (debit > 0 || credit > 0)) { rows.push({ accountCode, partnerName, itemName, debit, credit, costCenter, image }); dTot += debit; cTot += credit; }
+            });
+            if(!isValid) { showSuccessPopup('تنبيه', 'الرجاء اختيار حساب صحيح من قائمة البحث لكل سطر!'); return; }
+            if(Math.abs(dTot - cTot) > 0.01) { showSuccessPopup('تنبيه', 'القيد غير متزن!'); return; }
+            
+            const docId = document.getElementById('editEntryDocId').value;
+            const refNo = document.getElementById('entryRef').value;
+            await window.cloudOps.saveJournalEntry({ id: docId || 'je_' + Date.now(), date: document.getElementById('entryDate').value, ref: refNo, desc: document.getElementById('entryDesc').value, rows }, docId ? docId : null);
+            resetJournalForm();
+            renderActiveTabData();
+        }
+
+        function resetJournalForm() {
+            document.getElementById('journalForm').reset();
+            document.getElementById('editEntryDocId').value = '';
+            document.getElementById('journalRowsContainer').innerHTML = '';
+            document.getElementById('entryDate').value = new Date().toISOString().split('T')[0];
+            generateNextEntryRef();
+            addJournalRow(); addJournalRow();
+        }
+
+        function renderJournalTable() {
+            const tbody = document.getElementById('journalTableBody');
+            const tfoot = document.getElementById('journalTableFooter');
+            const searchVal = document.getElementById('journalSearch') ? document.getElementById('journalSearch').value.toLowerCase() : '';
+            if(!tbody) return;
+            tbody.innerHTML = ''; let totDeb = 0, totCred = 0;
+            const isAdmin = window.currentUser && window.currentUser.role === 'Admin';
+            
+            window.dbData.journalEntries.forEach((e) => {
+                if(matchesDateRangeFilter(e.date)) {
+                    e.rows.forEach(r => {
+                        const acc = window.dbData.accounts.find(a => a.code === r.accountCode);
+                        const accName = acc ? acc.name : r.accountCode;
+                        const matchSearch = !searchVal || e.ref.toLowerCase().includes(searchVal) || e.desc.toLowerCase().includes(searchVal) || accName.toLowerCase().includes(searchVal) || (r.partnerName && r.partnerName.toLowerCase().includes(searchVal)) || (r.itemName && r.itemName.toLowerCase().includes(searchVal));
+
+                        if(matchSearch) {
+                            totDeb += r.debit; totCred += r.credit;
+                            let attachHTML = r.image ? `<button onclick="openImageModal('${r.image}')" class="text-indigo-600 font-bold underline text-xs"><i class="fa-solid fa-image"></i> معاينة</button>` : '-';
+                            let actionBtns = isAdmin ? `
+                                <td class="p-2 text-center action-col"><button onclick="editJournal('${e.id}')" class="text-blue-600 font-bold"><i class="fa-solid fa-pen"></i></button></td>
+                                <td class="p-2 text-center action-col"><button onclick="window.cloudOps.deleteJournalEntry('${e.id}')" class="text-rose-600 font-bold"><i class="fa-solid fa-trash"></i></button></td>
+                            ` : `
+                                <td class="p-2 text-center action-col text-slate-400">-</td>
+                                <td class="p-2 text-center action-col text-slate-400">-</td>
+                            `;
+                            tbody.innerHTML += `
+                                <tr class="border-b dark:border-slate-700">
+                                    <td class="p-2 font-bold text-purple-700 dark:text-purple-300">#${e.ref || 'JE'}<br><span class="text-[10px] text-slate-400">${e.date}</span></td>
+                                    <td class="p-2 font-bold">${accName}</td>
+                                    <td class="p-2 text-orange-600 dark:text-orange-400 font-semibold">${r.partnerName || '-'}</td>
+                                    <td class="p-2">${r.itemName || '-'}</td>
+                                    <td class="p-2 text-emerald-600">${r.debit ? formatMoney(r.debit) + ' EGP' : '-'}</td>
+                                    <td class="p-2 text-rose-600">${r.credit ? formatMoney(r.credit) + ' EGP' : '-'}</td>
+                                    <td class="p-2">${r.costCenter || '-'}</td>
+                                    <td class="p-2">${attachHTML}</td>
+                                    ${actionBtns}
+                                </tr>`;
+                        }
+                    });
+                }
+            });
+            if(tfoot) tfoot.innerHTML = `<tr><td colspan="4">إجمالي القيود</td><td class="text-emerald-600">${formatMoney(totDeb)} EGP</td><td class="text-rose-600">${formatMoney(totCred)} EGP</td><td colspan="4">-</td></tr>`;
+        }
+
+        function editJournal(id) {
+            if(window.currentUser && window.currentUser.role !== 'Admin') {
+                showSuccessPopup('غير مصرح', 'عذراً، تعديل القيود مخصص لمدير النظام (Admin) فقط.');
+                return;
+            }
+            showConfirmModal('تأكيد التعديل', 'هل أنت متأكد من رغبتك في تعديل هذا القيد؟', false, () => {
+                const e = window.dbData.journalEntries.find(x => x.id === id);
+                if(!e) return;
+                document.getElementById('editEntryDocId').value = e.id;
+                document.getElementById('entryDate').value = e.date;
+                document.getElementById('entryRef').value = e.ref;
+                document.getElementById('entryDesc').value = e.desc;
+                const container = document.getElementById('journalRowsContainer');
+                container.innerHTML = '';
+                e.rows.forEach(r => { addJournalRow(r.accountCode, r.partnerName, r.itemName, r.debit, r.credit, r.costCenter, r.image); });
+                switchTab('journal');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+        }
+
+        async function saveAccountForm(e) {
+            e.preventDefault();
+            await window.cloudOps.addAccount({ 
+                code: document.getElementById('accCode').value, 
+                name: document.getElementById('accName').value, 
+                type: document.getElementById('accType').value
+            });
+            document.getElementById('accName').value = '';
+            renderActiveTabData(); autoGenerateAccountCode();
+        }
+
+        /* Render Chart of Accounts with Expand/Collapse (+) Buttons */
+        function renderCOA() {
+            const container = document.getElementById('coaTreeContainer');
+            if(!container) return;
+            container.innerHTML = '';
+
+            const categories = [
+                { name: '1 - الأصول', type: 'أصول', icon: 'fa-folder-open text-amber-500' },
+                { name: '2 - الالتزامات والخصوم', type: 'خصوم', icon: 'fa-folder-open text-rose-500' },
+                { name: '3 - حقوق الملكية', type: 'حقوق ملكية', icon: 'fa-folder-open text-purple-500' },
+                { name: '4 - إيرادات النشاط', type: 'إيرادات', icon: 'fa-folder-open text-emerald-500' },
+                { name: '5 - المصروفات العمومية', type: 'مصاريف', icon: 'fa-folder-open text-blue-500' },
+                { name: '6 - تكاليف النشاط', type: 'تكاليف إيرادات', icon: 'fa-folder-open text-orange-500' }
+            ];
+
+            const isAdmin = window.currentUser && window.currentUser.role === 'Admin';
+
+            categories.forEach(cat => {
+                const accsInCat = window.dbData.accounts.filter(a => a.type === cat.type);
+                let isCollapsed = coaCollapsedState[cat.type] || false;
+                
+                let catDiv = document.createElement('div');
+                catDiv.className = 'space-y-1';
+                
+                let html = `
+                    <div class="flex justify-between items-center font-bold text-slate-800 dark:text-white py-1 cursor-pointer bg-slate-100 dark:bg-slate-800 px-2 rounded-xl" onclick="toggleCoaCategory('${cat.type}')">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid ${cat.icon}"></i> <span>${cat.name} (${accsInCat.length})</span>
+                        </div>
+                        <button type="button" class="w-6 h-6 bg-slate-200 dark:bg-slate-700 rounded-lg flex items-center justify-center text-xs font-bold">
+                            <i class="fa-solid ${isCollapsed ? 'fa-plus' : 'fa-minus'}"></i>
+                        </button>
+                    </div>
+                    <div id="cat_sub_${cat.type}" class="mr-6 space-y-1 border-r-2 border-slate-200 dark:border-slate-700 pr-3 ${isCollapsed ? 'hidden' : ''}">
+                `;
+
+                accsInCat.forEach(a => {
+                    let delBtn = isAdmin ? `<button onclick="window.cloudOps.deleteAccount('${a.code}')" class="text-rose-600 hover:underline"><i class="fa-solid fa-trash"></i></button>` : '';
+                    html += `
+                        <div class="flex justify-between items-center py-1 px-2 rounded hover:bg-slate-200 dark:hover:bg-slate-800 transition">
+                            <div class="flex items-center gap-2">
+                                <i class="fa-regular fa-file text-slate-400"></i>
+                                <span class="font-mono text-purple-700 dark:text-purple-300">${a.code}</span>
+                                <span class="font-bold">${a.name}</span>
+                            </div>
+                            <div>${delBtn}</div>
+                        </div>
+                    `;
+                });
+
+                html += `</div>`;
+                catDiv.innerHTML = html;
+                container.appendChild(catDiv);
+            });
+        }
+
+        function toggleCoaCategory(catType) {
+            coaCollapsedState[catType] = !coaCollapsedState[catType];
+            renderCOA();
+        }
+
+        function renderMigratedAccountsSection() {
+            const select = document.getElementById('migrateAccountSelect');
+            if(select) {
+                select.innerHTML = '';
+                window.dbData.accounts.forEach(a => {
+                    if(!window.dbData.migratedAccounts.some(m => m.accountCode === a.code)) {
+                        select.innerHTML += `<option value="${a.code}">${a.code} - ${a.name}</option>`;
+                    }
+                });
+            }
+
+            const tbody = document.getElementById('migratedAccountsBody');
+            if(tbody) {
+                tbody.innerHTML = '';
+                const isAdmin = window.currentUser && window.currentUser.role === 'Admin';
+                if(window.dbData.migratedAccounts.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="4" class="p-3 text-center text-slate-400">لا توجد حسابات مرحلة حتى الآن</td></tr>`;
+                } else {
+                    window.dbData.migratedAccounts.forEach(m => {
+                        let delBtn = isAdmin ? `<button onclick="window.cloudOps.deleteMigratedAccount('${m.id}')" class="text-rose-600 font-bold hover:underline"><i class="fa-solid fa-trash"></i> مسح</button>` : '-';
+                        tbody.innerHTML += `
+                            <tr class="border-b">
+                                <td class="p-2.5 font-mono font-bold">${m.accountCode}</td>
+                                <td class="p-2.5 font-bold">${m.accountName}</td>
+                                <td class="p-2.5">${formatMoney(m.openingBal)} (${m.openingType === 'debit' ? 'مدين' : 'دائن'})</td>
+                                <td class="p-2.5 text-center action-col">${delBtn}</td>
+                            </tr>
+                        `;
+                    });
+                }
+            }
+        }
+
+        async function executeAccountMigration() {
+            const code = document.getElementById('migrateAccountSelect').value;
+            const bal = parseFloat(document.getElementById('migrateOpeningBal').value) || 0;
+            const type = document.getElementById('migrateOpeningType').value;
+            if(!code) { showSuccessPopup('تنبيه', 'الرجاء اختيار حساب للترحيل'); return; }
+
+            const acc = window.dbData.accounts.find(a => a.code === code);
+            if(!acc) return;
+
+            const migObj = {
+                id: 'mig_' + Date.now(),
+                accountCode: acc.code,
+                accountName: acc.name,
+                openingBal: bal,
+                openingType: type
+            };
+            await window.cloudOps.migrateAccount(migObj);
+            document.getElementById('migrateOpeningBal').value = '0';
+        }
+
+        async function addPartner(e) {
+            e.preventDefault();
+            await window.cloudOps.addPartner({ 
+                name: document.getElementById('partnerName').value, 
+                type: document.getElementById('partnerType').value, 
+                project: document.getElementById('partnerProject').value,
+                phone: document.getElementById('partnerPhone').value 
+            });
+            e.target.reset(); renderActiveTabData();
+        }
+
+        function renderPartners() {
+            const tbody = document.getElementById('partnersTableBody');
+            const searchVal = document.getElementById('partnerSearchInput') ? document.getElementById('partnerSearchInput').value.toLowerCase() : '';
+            if(!tbody) return; tbody.innerHTML = '';
+            const isAdmin = window.currentUser && window.currentUser.role === 'Admin';
+            
+            const pSelect = document.getElementById('partnerProject');
+            if(pSelect) {
+                const curProj = pSelect.value;
+                pSelect.innerHTML = '<option value="">بدون مركز تكلفة</option>';
+                window.dbData.projects.forEach(p => {
+                    pSelect.innerHTML += `<option value="${p.name}">${p.name}</option>`;
+                });
+                if(curProj) pSelect.value = curProj;
+            }
+
+            window.dbData.partners.forEach(p => {
+                if(!searchVal || p.name.toLowerCase().includes(searchVal) || (p.phone && p.phone.includes(searchVal))) {
+                    let delBtn = isAdmin ? `<button onclick="window.cloudOps.deletePartner('${p.id}')" class="text-rose-600 font-bold hover:underline"><i class="fa-solid fa-trash"></i> مسح</button>` : '-';
+                    tbody.innerHTML += `
+                        <tr class="border-b">
+                            <td class="p-3 font-bold">${p.name}</td>
+                            <td class="p-3">${p.type}</td>
+                            <td class="p-3 text-purple-600 dark:text-purple-400">${p.project || '-'}</td>
+                            <td class="p-3">${p.phone || '-'}</td>
+                            <td class="p-3 text-center action-col">${delBtn}</td>
+                        </tr>
+                    `;
+                }
+            });
+        }
+
+        async function addProject(e) {
+            e.preventDefault();
+            await window.cloudOps.addProject({ name: document.getElementById('projName').value, budget: parseFloat(document.getElementById('projBudget').value)||0, supRate: parseFloat(document.getElementById('projSupRate').value)||0 });
+            e.target.reset(); renderActiveTabData();
+        }
+
+        function renderProjects() {
+            const tbody = document.getElementById('projectsTableBody');
+            const tfoot = document.getElementById('projectsTableFooter');
+            if(!tbody) return; tbody.innerHTML = '';
+            let totBudget = 0;
+            window.dbData.projects.forEach(p => {
+                totBudget += p.budget;
+                let pRev = 0, pExp = 0;
+                window.dbData.journalEntries.forEach(e => {
+                    if(matchesDateRangeFilter(e.date)) {
+                        e.rows.forEach(r => {
+                            if(r.costCenter === p.name) {
+                                const acc = window.dbData.accounts.find(a => a.code === r.accountCode);
+                                if(acc && acc.type === 'إيرادات') pRev += r.credit;
+                                if(acc && (acc.type === 'مصاريف' || acc.type === 'تكاليف إيرادات')) pExp += r.debit;
+                            }
+                        });
+                    }
+                });
+                tbody.innerHTML += `<tr class="border-b"><td class="p-3 font-bold">${p.name}</td><td class="p-3">${formatMoney(p.budget)} EGP</td><td class="p-3">${p.supRate}%</td><td class="p-3 text-emerald-600">${formatMoney(pRev)} EGP</td><td class="p-3 text-rose-600">${formatMoney(pExp)} EGP</td></tr>`;
+            });
+            if(tfoot) tfoot.innerHTML = `<tr><td class="p-3">Total</td><td class="p-3">${formatMoney(totBudget)} EGP</td><td colspan="3">-</td></tr>`;
+        }
+
+        function initLedgerAccountSelect(filterText = '') {
+            const select = document.getElementById('ledgerAccountSelect');
+            if(!select) return;
+            select.innerHTML = '';
+            const query = filterText.trim().toLowerCase();
+            const filtered = window.dbData.accounts.filter(a => !query || a.code.toLowerCase().includes(query) || a.name.toLowerCase().includes(query));
+            
+            filtered.forEach(a => {
+                select.innerHTML += `<option value="${a.code}">${a.code} - ${a.name}</option>`;
+            });
+            if(filtered.length > 0 && !document.getElementById('selectedLedgerCode').value) {
+                document.getElementById('selectedLedgerCode').value = filtered[0].code;
+                select.value = filtered[0].code;
+            }
+            const pSel = document.getElementById('ledgerProjectSelect');
+            if(pSel && pSel.options.length <= 1) {
+                window.dbData.projects.forEach(p => { pSel.innerHTML += `<option value="${p.name}">${p.name}</option>`; });
+            }
+        }
+
+        function filterLedgerAccounts(val) {
+            initLedgerAccountSelect(val);
+            renderLedger();
+        }
+
+        function selectLedgerAccount(selectObj) {
+            document.getElementById('selectedLedgerCode').value = selectObj.value;
+            renderLedger();
+        }
+
+        function renderLedger() {
+            const code = document.getElementById('selectedLedgerCode').value || document.getElementById('ledgerAccountSelect').value;
+            const projFilter = document.getElementById('ledgerProjectSelect') ? document.getElementById('ledgerProjectSelect').value : 'ALL';
+            const tbody = document.getElementById('ledgerTableBody');
+            const tfoot = document.getElementById('ledgerTableFooter');
+            if(!tbody) return; tbody.innerHTML = '';
+            if(!code) return;
+
+            const accObj = window.dbData.accounts.find(a => a.code === code);
+            const accCodeDisplay = accObj ? accObj.code : code;
+
+            let run = 0;
+            let totD = 0, totC = 0;
+
+            window.dbData.journalEntries.forEach(e => {
+                if(matchesDateRangeFilter(e.date)) {
+                    e.rows.forEach(r => {
+                        if(r.accountCode === code && (projFilter === 'ALL' || r.costCenter === projFilter)) {
+                            run += (r.debit - r.credit);
+                            totD += r.debit; totC += r.credit;
+                            let attachHTML = r.image ? `<button onclick="openImageModal('${r.image}')" class="text-indigo-600 dark:text-indigo-400 font-bold underline text-xs"><i class="fa-solid fa-image"></i> معاينة</button>` : '-';
+                            tbody.innerHTML += `<tr class="border-b"><td class="p-3">${e.date}</td><td class="p-3">${e.ref}</td><td class="p-3 font-mono font-bold">${accCodeDisplay}</td><td class="p-3">${e.desc}</td><td class="p-3 text-orange-600 dark:text-orange-400 font-semibold">${r.partnerName || '-'}</td><td class="p-3">${r.costCenter || '-'}</td><td class="p-3 text-emerald-600">${r.debit ? formatMoney(r.debit) + ' EGP' : '-'}</td><td class="p-3 text-rose-600">${r.credit ? formatMoney(r.credit) + ' EGP' : '-'}</td><td class="p-3 font-bold">${formatMoney(run)} EGP</td><td class="p-3">${attachHTML}</td></tr>`;
+                        }
+                    });
+                }
+            });
+            if(tfoot) tfoot.innerHTML = `<tr><td colspan="6">Total</td><td class="text-emerald-600">${formatMoney(totD)} EGP</td><td class="text-rose-600">${formatMoney(totC)} EGP</td><td colspan="2" class="font-black">${formatMoney(run)} EGP</td></tr>`;
+        }
+
+        function renderTrialBalance() {
+            const tbody = document.getElementById('trialTableBody');
+            const tfoot = document.getElementById('trialTableFooter');
+            if(!tbody) return; tbody.innerHTML = '';
+            let sumOpD = 0, sumOpC = 0, sumPerD = 0, sumPerC = 0, sumTotD = 0, sumTotC = 0, sumFinD = 0, sumFinC = 0;
+
+            window.dbData.accounts.forEach(a => {
+                const mig = window.dbData.migratedAccounts.find(m => m.accountCode === a.code);
+                let opD = (mig && mig.openingType === 'debit') ? (mig.openingBal || 0) : 0;
+                let opC = (mig && mig.openingType === 'credit') ? (mig.openingBal || 0) : 0;
+                let perD = 0, perC = 0;
+
+                window.dbData.journalEntries.forEach(e => {
+                    if(matchesDateRangeFilter(e.date)) {
+                        e.rows.forEach(r => {
+                            if(r.accountCode === a.code) {
+                                perD += r.debit; perC += r.credit;
+                            }
+                        });
+                    }
+                });
+
+                let totD = opD + perD;
+                let totC = opC + perC;
+                let finD = totD > totC ? totD - totC : 0;
+                let finC = totC > totD ? totC - totD : 0;
+
+                sumOpD += opD; sumOpC += opC; sumPerD += perD; sumPerC += perC; sumTotD += totD; sumTotC += totC; sumFinD += finD; sumFinC += finC;
+
+                tbody.innerHTML += `
+                    <tr class="border-b dark:border-slate-700">
+                        <td class="p-2 font-mono">${a.code}</td>
+                        <td class="p-2 font-bold">${a.name}</td>
+                        <td class="p-2">${formatMoney(opD)}</td><td class="p-2">${formatMoney(opC)}</td>
+                        <td class="p-2">${formatMoney(perD)}</td><td class="p-2">${formatMoney(perC)}</td>
+                        <td class="p-2">${formatMoney(totD)}</td><td class="p-2">${formatMoney(totC)}</td>
+                        <td class="p-2 text-emerald-600">${formatMoney(finD)}</td><td class="p-2 text-rose-600">${formatMoney(finC)}</td>
+                    </tr>
+                `;
+            });
+
+            if(tfoot) {
+                tfoot.innerHTML = `
+                    <tr>
+                        <td colspan="2" class="p-2">Total</td>
+                        <td class="p-2">${formatMoney(sumOpD)}</td><td class="p-2">${formatMoney(sumOpC)}</td>
+                        <td class="p-2">${formatMoney(sumPerD)}</td><td class="p-2">${formatMoney(sumPerC)}</td>
+                        <td class="p-2">${formatMoney(sumTotD)}</td><td class="p-2">${formatMoney(sumTotC)}</td>
+                        <td class="p-2 text-emerald-600">${formatMoney(sumFinD)}</td><td class="p-2 text-rose-600">${formatMoney(sumFinC)}</td>
+                    </tr>
+                `;
+            }
+        }
+
+        function renderIncomeStatement() {
+            let totalRev = 0, totalCostRev = 0, totalExp = 0;
+            const revList = document.getElementById('incomeRevenuesList');
+            const costRevList = document.getElementById('incomeCostOfRevList');
+            const expList = document.getElementById('incomeExpensesList');
+            revList.innerHTML = ''; costRevList.innerHTML = ''; expList.innerHTML = '';
+
+            window.dbData.accounts.forEach(a => {
+                const mig = window.dbData.migratedAccounts.find(m => m.accountCode === a.code);
+                let accTotal = mig ? (mig.openingType === (a.type === 'إيرادات' ? 'credit' : 'debit') ? (mig.openingBal || 0) : -(mig.openingBal || 0)) : 0;
+                
+                window.dbData.journalEntries.forEach(e => {
+                    if(matchesDateRangeFilter(e.date)) {
+                        e.rows.forEach(r => { if(r.accountCode === a.code) accTotal += (a.type === 'إيرادات' ? (r.credit - r.debit) : (r.debit - r.credit)); });
+                    }
+                });
+
+                if(a.type === 'إيرادات') {
+                    totalRev += accTotal;
+                } else if(a.type === 'تكاليف إيرادات') {
+                    totalCostRev += accTotal;
+                } else if(a.type === 'مصاريف') {
+                    totalExp += accTotal;
+                }
+            });
+
+            if(totalRev !== 0 || window.dbData.accounts.some(a=>a.type==='إيرادات')) {
+                revList.innerHTML += `<div class="flex justify-between font-bold text-emerald-600"><span>إجمالي الإيرادات:</span><span>${formatMoney(totalRev)} EGP</span></div>`;
+            }
+            if(totalCostRev !== 0 || window.dbData.accounts.some(a=>a.type==='تكاليف إيرادات')) {
+                costRevList.innerHTML += `<div class="flex justify-between font-bold text-amber-600"><span>إجمالي تكاليف الإيرادات:</span><span>${formatMoney(totalCostRev)} EGP</span></div>`;
+            }
+            if(totalExp !== 0 || window.dbData.accounts.some(a=>a.type==='مصاريف')) {
+                expList.innerHTML += `<div class="flex justify-between font-bold text-rose-600"><span>إجمالي المصروفات العمومية والإدارية:</span><span>${formatMoney(totalExp)} EGP</span></div>`;
+            }
+
+            let grossProfit = totalRev - totalCostRev;
+            let netResult = grossProfit - totalExp;
+
+            document.getElementById('incomeGrossProfit').innerText = formatMoney(grossProfit) + ' EGP';
+            document.getElementById('incomeNetResult').innerText = formatMoney(netResult) + ' EGP';
+        }
+
+        function renderBalanceSheet() {
+            let assetList = document.getElementById('bsAssetsList');
+            let liabList = document.getElementById('bsLiabilitiesList');
+            assetList.innerHTML = ''; liabList.innerHTML = '';
+
+            window.dbData.accounts.forEach(a => {
+                const mig = window.dbData.migratedAccounts.find(m => m.accountCode === a.code);
+                let accBal = mig ? (mig.openingType === 'debit' ? (mig.openingBal || 0) : -(mig.openingBal || 0)) : 0;
+                
+                window.dbData.journalEntries.forEach(e => {
+                    if(matchesDateRangeFilter(e.date)) {
+                        e.rows.forEach(r => { if(r.accountCode === a.code) accBal += (r.debit - r.credit); });
+                    }
+                });
+
+                if(a.type === 'أصول') {
+                    assetList.innerHTML += `<div class="flex justify-between"><span>${a.name}:</span><span class="font-bold text-blue-600 dark:text-blue-400">EGP ${formatMoney(accBal)}</span></div>`;
+                } else if(a.type === 'خصوم' || a.type === 'حقوق ملكية') {
+                    liabList.innerHTML += `<div class="flex justify-between"><span>${a.name}:</span><span class="font-bold text-indigo-600 dark:text-indigo-400">EGP ${formatMoney(accBal)}</span></div>`;
+                }
+            });
+        }
+
+        function renderStatementSelect() {
+            const s = document.getElementById('statementProjectSelect');
+            const iSel = document.getElementById('statementItemSelect');
+            if(!s) return; 
+            const curVal = s.value;
+            s.innerHTML = '<option value="">اختر المشروع...</option>';
+            
+            if(window.currentUser && window.currentUser.role === 'Client' && window.currentUser.assignedProject) {
+                s.innerHTML = `<option value="${window.currentUser.assignedProject}" selected>${window.currentUser.assignedProject}</option>`;
+                s.disabled = true;
+            } else {
+                window.dbData.projects.forEach(p => { s.innerHTML += `<option value="${p.name}">${p.name}</option>`; });
+                s.disabled = false;
+                if(curVal) s.value = curVal;
+            }
+
+            if(iSel) {
+                const curI = iSel.value;
+                iSel.innerHTML = '<option value="ALL">كل البنود</option>';
+                window.dbData.items.forEach(it => { iSel.innerHTML += `<option value="${it.name}">${it.name}</option>`; });
+                if(curI) iSel.value = curI;
+            }
+        }
+
+        function renderStatement() {
+            const projName = document.getElementById('statementProjectSelect').value;
+            const itemFilter = document.getElementById('statementItemSelect') ? document.getElementById('statementItemSelect').value : 'ALL';
+            const proj = window.dbData.projects.find(p => p.name === projName);
+            const tbody = document.getElementById('statementTableBody');
+            const tfoot = document.getElementById('statementTableFooter');
+            if(!tbody) return; tbody.innerHTML = '';
+            if(!proj || !projName) {
+                if(tfoot) tfoot.innerHTML = '';
+                return;
+            }
+
+            const supRate = parseFloat(proj.supRate) || 0;
+            let totDeb = 0, totCred = 0, totSup = 0, runningBalance = 0;
+
+            window.dbData.journalEntries.forEach(e => {
+                if(matchesDateRangeFilter(e.date)) {
+                    e.rows.forEach(r => {
+                        if(r.costCenter === projName && (itemFilter === 'ALL' || r.itemName === itemFilter)) {
+                            totDeb += r.debit;
+                            totCred += r.credit;
+
+                            let supDeduct = 0;
+                            let netCredit = 0;
+
+                            if(r.credit > 0) {
+                                supDeduct = (r.credit * supRate) / 100;
+                                netCredit = r.credit - supDeduct;
+                                totSup += supDeduct;
+                                runningBalance += netCredit; 
+                            } else if(r.debit > 0) {
+                                runningBalance -= r.debit; 
+                            }
+
+                            let attachHTML = r.image ? `<button onclick="openImageModal('${r.image}')" class="text-indigo-600 dark:text-indigo-400 font-bold underline text-xs"><i class="fa-solid fa-image"></i> معاينة</button>` : '-';
+                            tbody.innerHTML += `
+                                <tr class="border-b">
+                                    <td class="p-3">${e.date}</td>
+                                    <td class="p-3">${e.ref}</td>
+                                    <td class="p-3">${e.desc}</td>
+                                    <td class="p-3">${r.itemName || '-'}</td>
+                                    <td class="p-3 text-rose-600">${r.debit ? formatMoney(r.debit) + ' EGP' : '-'}</td>
+                                    <td class="p-3 text-emerald-600">${r.credit ? formatMoney(r.credit) + ' EGP' : '-'}</td>
+                                    <td class="p-3 text-amber-600">${supDeduct ? formatMoney(supDeduct) + ' EGP (' + supRate + '%)' : '-'}</td>
+                                    <td class="p-3 font-extrabold text-blue-600">${formatMoney(runningBalance)} EGP</td>
+                                    <td class="p-3">${attachHTML}</td>
+                                </tr>
+                            `;
+                        }
+                    });
+                }
+            });
+
+            if(tfoot) {
+                tfoot.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="p-3">Total</td>
+                        <td class="text-rose-600">${formatMoney(totDeb)} EGP</td>
+                        <td class="text-emerald-600">${formatMoney(totCred)} EGP</td>
+                        <td class="text-amber-600">${formatMoney(totSup)} EGP</td>
+                        <td class="text-blue-600 font-black">${formatMoney(runningBalance)} EGP</td>
+                        <td>-</td>
+                    </tr>
+                `;
+            }
+        }
+
+        function renderReports() {
+            const expDropdown = document.getElementById('expenseDropdownFilter');
+            const expSelected = expDropdown ? expDropdown.value : 'ALL';
+            
+            if(expDropdown && expDropdown.options.length <= 1) {
+                window.dbData.accounts.filter(a => a.type === 'مصاريف').forEach(acc => {
+                    expDropdown.innerHTML += `<option value="${acc.code}">${acc.name}</option>`;
+                });
+            }
+
+            const expTbody = document.getElementById('expensesTableBody');
+            const expTfoot = document.getElementById('expensesTableFooter');
+            if(expTbody) {
+                expTbody.innerHTML = '';
+                let expGrandTot = 0;
+                let matchedExpCount = 0;
+
+                window.dbData.accounts.filter(a => a.type === 'مصاريف').forEach(acc => {
+                    if(expSelected === 'ALL' || acc.code === expSelected) {
+                        let accTotal = 0;
+                        window.dbData.journalEntries.forEach(e => {
+                            if(matchesDateRangeFilter(e.date)) {
+                                e.rows.forEach(r => {
+                                    if(r.accountCode === acc.code) accTotal += (r.debit - r.credit);
+                                });
+                            }
+                        });
+                        expGrandTot += accTotal;
+                        matchedExpCount++;
+                        expTbody.innerHTML += `
+                            <tr class="border-b">
+                                <td class="p-2.5 font-mono">${acc.code}</td>
+                                <td class="p-2.5 font-bold">${acc.name}</td>
+                                <td class="p-2.5 font-extrabold text-rose-600">${formatMoney(accTotal)} EGP</td>
+                            </tr>
+                        `;
+                    }
+                });
+
+                if(matchedExpCount === 0) {
+                    expTbody.innerHTML = `<tr><td colspan="3" class="p-3 text-center text-slate-400">بدون نتائج</td></tr>`;
+                }
+                if(expTfoot) expTfoot.innerHTML = `<tr><td colspan="2" class="p-2.5">إجمالي حسابات المصروفات</td><td class="text-rose-600">${formatMoney(expGrandTot)} EGP</td></tr>`;
+            }
+
+            const pFilter = document.getElementById('reportProjectFilter') ? document.getElementById('reportProjectFilter').value : 'ALL';
+            const itemFilter = document.getElementById('reportItemFilter') ? document.getElementById('reportItemFilter').value : 'ALL';
+            
+            const costDropdown = document.getElementById('costRevDropdownFilter');
+            const costSelected = costDropdown ? costDropdown.value : 'ALL';
+
+            if(costDropdown && costDropdown.options.length <= 1) {
+                window.dbData.accounts.filter(a => a.type === 'تكاليف إيرادات').forEach(acc => {
+                    costDropdown.innerHTML += `<option value="${acc.code}">${acc.name}</option>`;
+                });
+            }
+
+            const costTbody = document.getElementById('costRevTableBody');
+            const costTfoot = document.getElementById('costRevTableFooter');
+
+            const pSel = document.getElementById('reportProjectFilter');
+            if(pSel && pSel.options.length <= 1) {
+                window.dbData.projects.forEach(p => {
+                    pSel.innerHTML += `<option value="${p.name}">${p.name}</option>`;
+                });
+            }
+
+            const iSel = document.getElementById('reportItemFilter');
+            if(iSel && iSel.options.length <= 1) {
+                window.dbData.items.forEach(it => {
+                    iSel.innerHTML += `<option value="${it.name}">${it.name}</option>`;
+                });
+            }
+
+            if(costTbody) {
+                costTbody.innerHTML = '';
+                let costGrandTot = 0;
+                let costRecords = [];
+
+                window.dbData.accounts.filter(a => a.type === 'تكاليف إيرادات').forEach(acc => {
+                    if(costSelected === 'ALL' || acc.code === costSelected) {
+                        window.dbData.journalEntries.forEach(e => {
+                            if(matchesDateRangeFilter(e.date)) {
+                                e.rows.forEach(r => {
+                                    if(r.accountCode === acc.code) {
+                                        let cCenter = r.costCenter || 'عام';
+                                        let bName = r.itemName || 'بدون بند';
+                                        if((pFilter === 'ALL' || cCenter === pFilter) && (itemFilter === 'ALL' || bName === itemFilter)) {
+                                            costRecords.push({
+                                                code: acc.code,
+                                                name: acc.name,
+                                                costCenter: cCenter,
+                                                itemName: bName,
+                                                amount: r.debit
+                                            });
+                                            costGrandTot += r.debit;
+                                        }
+                                    }
+                                });
+                            }
+                        });
+                    }
+                });
+
+                if(costRecords.length === 0) {
+                    costTbody.innerHTML = `<tr><td colspan="5" class="p-3 text-center text-slate-400">بدون نتائج</td></tr>`;
+                } else {
+                    costRecords.forEach(rec => {
+                        costTbody.innerHTML += `
+                            <tr class="border-b">
+                                <td class="p-2.5 font-mono">${rec.code}</td>
+                                <td class="p-2.5 font-bold">${rec.name}</td>
+                                <td class="p-2.5 text-purple-600 dark:text-purple-400">${rec.costCenter}</td>
+                                <td class="p-2.5 text-teal-600 dark:text-teal-400">${rec.itemName}</td>
+                                <td class="p-2.5 font-extrabold text-amber-600">${formatMoney(rec.amount)} EGP</td>
+                            </tr>
+                        `;
+                    });
+                }
+
+                if(costTfoot) costTfoot.innerHTML = `<tr><td colspan="4" class="p-2.5">إجمالي تكاليف الإيرادات المطابقة</td><td class="text-amber-600">${formatMoney(costGrandTot)} EGP</td></tr>`;
+            }
+        }
+
+        /* EXTRACT ACCOUNT NAME (e.g. محمد) WHEN ITEM IS "عهدة" */
+        function renderCustodyReport() {
+            const tbody = document.getElementById('custodyTableBody');
+            const tfoot = document.getElementById('custodyTableFooter');
+            const searchVal = document.getElementById('custodySearchInput') ? document.getElementById('custodySearchInput').value.toLowerCase() : '';
+            if(!tbody) return; tbody.innerHTML = '';
+
+            let custodyMap = {};
+            let totRec = 0, totSpent = 0, totRem = 0;
+
+            window.dbData.journalEntries.forEach(e => {
+                if(matchesDateRangeFilter(e.date)) {
+                    e.rows.forEach(r => {
+                        let itemName = (r.itemName || '').trim();
+                        if(itemName.toLowerCase() === 'عهدة' || itemName.toLowerCase() === 'عهده') {
+                            const acc = window.dbData.accounts.find(a => a.code === r.accountCode);
+                            let custodyName = acc ? acc.name : r.accountCode;
+                            custodyName = custodyName.split('/')[0].trim();
+                            let key = custodyName;
+                            if(!searchVal || key.toLowerCase().includes(searchVal)) {
+                                if(!custodyMap[key]) custodyMap[key] = { received: 0, spent: 0 };
+                                if(r.credit > 0) custodyMap[key].received += r.credit; 
+                                if(r.debit > 0) custodyMap[key].spent += r.debit;     
+                            }
+                        }
+                    });
+                }
+            });
+
+            for(let key in custodyMap) {
+                let rec = custodyMap[key].received;
+                let spent = custodyMap[key].spent;
+                let rem = rec - spent;
+                totRec += rec; totSpent += spent; totRem += rem;
+
+                tbody.innerHTML += `
+                    <tr class="border-b">
+                        <td class="p-2.5 font-bold">${key}</td>
+                        <td class="p-2.5 text-emerald-600">${formatMoney(rec)} EGP</td>
+                        <td class="p-2.5 text-rose-600">${formatMoney(spent)} EGP</td>
+                        <td class="p-2.5 font-black text-blue-600 dark:text-blue-400">${formatMoney(rem)} EGP</td>
+                    </tr>
+                `;
+            }
+
+            if(Object.keys(custodyMap).length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="p-3 text-center text-slate-400">لا توجد عهد مسجلة عند اختيار بند "عهدة"</td></tr>`;
+            }
+
+            if(tfoot) {
+                tfoot.innerHTML = `
+                    <tr>
+                        <td class="p-2.5">إجمالي العهد</td>
+                        <td class="text-emerald-600">${formatMoney(totRec)} EGP</td>
+                        <td class="text-rose-600">${formatMoney(totSpent)} EGP</td>
+                        <td class="text-blue-600 dark:text-blue-400 font-black">${formatMoney(totRem)} EGP</td>
+                    </tr>
+                `;
+            }
+        }
+
+        function exportTableToExcel(tableId, filename) {
+            XLSX.writeFile(XLSX.utils.table_to_book(document.getElementById(tableId)), filename + '.xlsx');
+        }
+
+        function exportTableToPDF(tableId, titleText) {
+            const element = document.getElementById(tableId);
+            if(!element) return;
+            const clone = element.cloneNode(true);
+            clone.querySelectorAll('.no-print, .action-col').forEach(el => el.remove());
+
+            clone.querySelectorAll('th, td').forEach(cell => {
+                cell.style.color = '#000000';
+                cell.style.borderColor = '#cbd5e1';
+                cell.style.fontSize = '9px';
+                cell.style.padding = '5px';
+            });
+
+            const container = document.createElement('div');
+            container.style.padding = '20px';
+            container.style.fontFamily = 'Cairo, sans-serif';
+            container.style.direction = 'rtl';
+            
+            const headerDiv = document.createElement('div');
+            headerDiv.style.textAlign = 'center';
+            headerDiv.style.marginBottom = '20px';
+            headerDiv.style.borderBottom = '2px solid #714B67';
+            headerDiv.style.paddingBottom = '10px';
+
+            const logo = document.createElement('h1');
+            logo.innerText = 'NOYA';
+            logo.style.fontFamily = 'Cinzel, serif';
+            logo.style.fontSize = '26px';
+            logo.style.letterSpacing = '4px';
+            logo.style.margin = '0';
+            logo.style.color = '#714B67';
+
+            const subLogo = document.createElement('p');
+            subLogo.innerText = 'NOYA Finishing & Contracting - ' + titleText;
+            subLogo.style.fontSize = '12px';
+            subLogo.style.margin = '5px 0 0 0';
+            subLogo.style.color = '#64748b';
+
+            headerDiv.appendChild(logo);
+            headerDiv.appendChild(subLogo);
+            container.appendChild(headerDiv);
+            container.appendChild(clone);
+
+            const opt = {
+                margin: 10,
+                filename: titleText + '.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+            };
+
+            html2pdf().from(container).set(opt).save();
+        }
+    </script>
+</body>
+</html>
